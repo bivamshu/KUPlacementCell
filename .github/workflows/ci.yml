@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The event is part of the name: after a merge, a late pull request run also says refs/heads/main.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   # Never cancel on main: that could stop a deployment halfway.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -122,7 +123,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: dashboard, path: dashboard.png }
       - name: Publish the images
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push -q "ghcr.io/bivamshu/kupc-backend:$TAG"
@@ -130,7 +131,7 @@ jobs:
 
   # Runs once a server exists: set the variables and secrets listed in DEPLOYMENT.md.
   deploy:
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
