@@ -1,5 +1,7 @@
-# Only for rehearse.sh: lets the containers reach the stand-ins running on the host.
+# Only for rehearse.sh: lets the containers reach the stand-ins running on the host,
+# and uses other ports because 443 is sometimes taken on a GitHub runner.
 services:
+  web: { ports: !override ["8080:80", "8443:443"] }
   api: { extra_hosts: ['host.docker.internal:host-gateway'] }
   worker: { extra_hosts: ['host.docker.internal:host-gateway'] }
   alertmanager: { extra_hosts: ['host.docker.internal:host-gateway'] }

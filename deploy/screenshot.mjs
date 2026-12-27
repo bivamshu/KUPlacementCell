@@ -5,7 +5,7 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // Caddy's certificate for local
 const { chromium } = createRequire(new URL('../frontend/package.json', import.meta.url))('@playwright/test');
 
 const end = Date.now() + 75_000;
-const api = 'https://localhost/api/v1';
+const api = 'https://localhost:8443/api/v1';
 const headers = { 'Content-Type': 'application/json' };
 for (let i = 0; Date.now() < end; i += 1) {
   await Promise.all([

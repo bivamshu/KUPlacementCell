@@ -12,7 +12,7 @@ site=$(setting SITE_ADDRESS)
 start() {
   IMAGE_TAG=$1 docker compose up -d --no-build --wait --wait-timeout "${WAIT_SECONDS:-120}" &&
     # Through the front door: HTTPS, Caddy, the API and the database.
-    curl -fsS ${CURL_OPTIONS:-} --max-time 5 --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null "https://$site/ready"
+    curl -fsS ${CURL_OPTIONS:-} --max-time 5 --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null "${READY_URL:-https://$site/ready}"
 }
 
 # Download first: if this fails, the running site has not been touched.

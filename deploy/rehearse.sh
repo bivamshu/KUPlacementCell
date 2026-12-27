@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 tag=${1:?usage: deploy/rehearse.sh <image tag>}
-export CURL_OPTIONS=-k SKIP_PULL=1
+export CURL_OPTIONS=-k SKIP_PULL=1 READY_URL=https://localhost:8443/ready
 say() { printf '\n== %s\n' "$*"; }
 fail() { echo "FAILED: $*" >&2; docker compose ps; docker compose logs --tail 40; exit 1; }
 # until_true <seconds> <command…>
@@ -25,10 +25,13 @@ rm -f alerts.log
 node -e "require('http').createServer((q,s)=>{q.pipe(require('fs').createWriteStream('alerts.log',{flags:'a'}));q.on('end',()=>s.writeHead(204).end())}).listen(9999,'0.0.0.0')" &
 trap 'kill %1' EXIT
 
+say 'Ports already in use on this machine'
+sudo ss -tlnp || true
+
 say "Deploy $tag"
 deploy/deploy.sh "$tag"
-curl -fsSk https://localhost/ | grep -q '<div id="root"' || fail 'the site is not served'
-! curl -sk https://localhost/metrics | grep -q kupc_ || fail 'metrics are public'
+curl -fsSk https://localhost:8443/ | grep -q '<div id="root"' || fail 'the site is not served'
+! curl -sk https://localhost:8443/metrics | grep -q kupc_ || fail 'metrics are public'
 
 say 'A broken release must be refused, and the site must come back'
 docker build -q -t ghcr.io/bivamshu/kupc-backend:broken - <<DOCKER
@@ -37,7 +40,7 @@ CMD ["node", "-e", "throw new Error('broken on purpose')"]
 DOCKER
 docker tag "ghcr.io/bivamshu/kupc-web:$tag" ghcr.io/bivamshu/kupc-web:broken
 ! WAIT_SECONDS=30 deploy/deploy.sh broken || fail 'the broken release was accepted'
-curl -fsSk https://localhost/ready > /dev/null || fail 'the site did not come back'
+curl -fsSk https://localhost:8443/ready > /dev/null || fail 'the site did not come back'
 grep -qx "IMAGE_TAG=$tag" .env || fail 'the wrong release is recorded'
 
 say 'Monitoring sees every part'
