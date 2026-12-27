@@ -22,6 +22,11 @@ export const studentsApi = {
     });
   },
 
+  /** Short-lived link; only for companies this student has liked. */
+  getResumeUrl(id: string) {
+    return apiRequest<{ url: string; file_name: string }>(`/students/${id}/resume`);
+  },
+
   getPublicById(id: string) {
     return apiRequest<StudentPublicCard>(`/students/${id}`, { method: 'GET' });
   },

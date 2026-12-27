@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Briefcase, Building2, Heart, MessageSquare, UserRound } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { EmptyState } from '../../components/ui-app/EmptyState';
 import { ErrorBanner } from '../../components/ui-app/ErrorBanner';
 import { LoadingSpinner } from '../../components/ui-app/LoadingSpinner';
-import { matchesApi, type MatchDto } from '../../lib/api';
+import { conversationsApi, matchesApi, type MatchDto } from '../../lib/api';
 import { messageFromError } from '../../lib/api/errorMessages';
 import { useAuth } from '../../lib/auth';
 
@@ -44,6 +44,19 @@ export function MatchesPage() {
   const [matches, setMatches] = useState<MatchDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  async function openChat(matchId: string) {
+    setOpeningId(matchId);
+    try {
+      const conversation = await conversationsApi.ensure(matchId);
+      navigate(`/app/chat/${conversation.id}`);
+    } catch (err) {
+      setError(messageFromError(err));
+      setOpeningId(null);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,8 +101,8 @@ export function MatchesPage() {
           <h1 className="text-2xl font-bold text-[#111827]">Your Matches</h1>
           <p className="mt-0.5 text-sm text-[#6B7280]">
             {isCompany
-              ? 'Students you reciprocated after they liked a job. Messaging arrives in Phase 8.'
-              : 'Companies that matched after you liked a role. Messaging arrives in Phase 8.'}
+              ? 'Students you reciprocated after they liked a job.'
+              : 'Companies that matched after you liked a role.'}
           </p>
         </div>
         <button
@@ -168,12 +181,12 @@ export function MatchesPage() {
                   </Link>
                   <button
                     type="button"
-                    disabled
-                    title="Chat opens in Phase 8"
-                    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-3 py-1.5 text-xs font-semibold text-[#9CA3AF]"
+                    disabled={openingId === match.id}
+                    onClick={() => void openChat(match.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
                   >
                     <MessageSquare size={12} />
-                    Chat (Phase 8)
+                    {openingId === match.id ? 'Opening…' : 'Message'}
                   </button>
                 </div>
               </li>

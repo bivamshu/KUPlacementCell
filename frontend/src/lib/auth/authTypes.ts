@@ -1,6 +1,6 @@
 import type { AuthMeUser, LoginInput, Role } from '../api/types';
 
-export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'anonymous';
+export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'anonymous' | 'unavailable';
 
 export type AuthContextValue = {
   user: AuthMeUser | null;

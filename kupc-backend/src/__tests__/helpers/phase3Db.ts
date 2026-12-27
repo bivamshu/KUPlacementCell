@@ -1,20 +1,18 @@
-import dotenv from 'dotenv';
-import path from 'path';
 import pg from 'pg';
 
-dotenv.config({ path: path.join(__dirname, '..', '..', '..', '.env') });
+/** Deliberately not DATABASE_URL: these suites write rows, so the target must be chosen explicitly. */
+const databaseUrl = process.env.TEST_DATABASE_URL;
 
-export const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
+export const hasDatabaseUrl = Boolean(databaseUrl);
 
 export function createDbClient(): pg.Client {
-  const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    throw new Error('DATABASE_URL is required for Phase 3 matrix tests');
+    throw new Error('TEST_DATABASE_URL is required for Phase 3 matrix tests');
   }
 
   return new pg.Client({
     connectionString: databaseUrl,
-    ssl: { rejectUnauthorized: false }
+    ssl: process.env.DATABASE_SSL === 'disable' ? false : { rejectUnauthorized: false }
   });
 }
 

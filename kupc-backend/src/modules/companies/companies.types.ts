@@ -9,9 +9,20 @@ export type CompanyProfileDto = {
   description: string | null;
   logo_url: string | null;
   verification_status: CompanyVerificationStatus;
+  /** Why verification was rejected. */
+  verification_note: string | null;
   verified_at: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type VerificationDocumentDto = {
+  id: string;
+  document_type: string;
+  file_name: string | null;
+  status: CompanyVerificationStatus;
+  created_at: string;
+  reviewed_at: string | null;
 };
 
 /** Public card (GET /companies/:id) — approved companies only; no verification internals. */

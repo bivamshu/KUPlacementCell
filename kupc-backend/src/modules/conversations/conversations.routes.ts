@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
+import { messageRateLimiter } from '../../middleware/rateLimiter';
 import { validate } from '../../middleware/validate';
 import { Role } from '../auth';
 import { conversationsController } from './conversations.controller';
@@ -38,6 +39,7 @@ router.get(
 router.post(
   '/:id/messages',
   participant,
+  messageRateLimiter,
   validate(createMessageSchema),
   conversationsController.sendMessage
 );

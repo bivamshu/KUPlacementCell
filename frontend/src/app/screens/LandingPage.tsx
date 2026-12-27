@@ -5,39 +5,14 @@ import {
   FileText,
   MessageSquare,
   Shield,
-  Star,
   Zap,
 } from 'lucide-react';
 
-// MOCK: Phase 6+ — landing hero cards only
-const HERO_COMPANIES = [
-  {
-    id: 1,
-    name: 'Leapfrog Technology',
-    industry: 'Software',
-    logo: 'LF',
-    color: '#2563EB',
-    cover: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&h=200&fit=crop',
-    skills: ['React', 'Node.js', 'AWS'],
-  },
-  {
-    id: 2,
-    name: 'F1Soft International',
-    industry: 'FinTech',
-    logo: 'F1',
-    color: '#059669',
-    cover: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600&h=200&fit=crop',
-    skills: ['Java', 'Spring', 'SQL'],
-  },
-  {
-    id: 3,
-    name: 'CloudFactory',
-    industry: 'AI / Data',
-    logo: 'CF',
-    color: '#7C3AED',
-    cover: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&h=200&fit=crop',
-    skills: ['Python', 'ML', 'ETL'],
-  },
+// Invented examples: real companies must not appear here as if they endorsed the platform.
+const EXAMPLE_JOBS = [
+  { title: 'Frontend Intern', place: 'Dhulikhel', color: '#2563EB', skills: ['React', 'TypeScript'] },
+  { title: 'Junior Data Analyst', place: 'Kathmandu', color: '#059669', skills: ['Python', 'SQL'] },
+  { title: 'Civil Site Engineer', place: 'Pokhara', color: '#7C3AED', skills: ['AutoCAD', 'Surveying'] },
 ];
 
 function SkillTag({ label }: { label: string }) {
@@ -53,32 +28,26 @@ export function LandingPage() {
     {
       icon: Zap,
       title: 'Swipe Matching',
-      desc: 'Browse companies like never before. Swipe right on roles that excite you.',
+      desc: 'Browse open jobs one at a time. Swipe right on the ones you want.',
       color: '#2563EB',
     },
     {
       icon: FileText,
       title: 'Resume Analyzer',
-      desc: 'AI-powered resume scoring with ATS tips — wired to the real backend.',
+      desc: 'Upload your resume for a score and concrete suggestions.',
       color: '#7C3AED',
     },
     {
       icon: Shield,
       title: 'Verified Companies',
-      desc: 'Every company is vetted by admins before contacting students.',
+      desc: 'The placement office checks every company before it can post jobs.',
       color: '#059669',
     },
     {
       icon: MessageSquare,
-      title: 'Instant Chat',
-      desc: 'Once matched, talk directly with recruiters in-app.',
+      title: 'Direct messages',
+      desc: 'After a match, talk to the company inside KUPC.',
       color: '#F59E0B',
-    },
-    {
-      icon: Star,
-      title: 'AI Recommendations',
-      desc: 'Surfaces the most relevant companies for your profile.',
-      color: '#DC2626',
     },
   ];
 
@@ -113,16 +82,16 @@ export function LandingPage() {
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
-              <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+              <div className="h-1.5 w-1.5 rounded-full bg-blue-500" />
               Exclusively for Kathmandu University
             </div>
-            <h1 className="mb-4 text-5xl font-extrabold leading-tight text-[#111827]">
+            <h1 className="mb-4 text-4xl font-extrabold sm:text-5xl leading-tight text-[#111827]">
               Swipe Your Way to
               <br />
               <span className="text-[#2563EB]">Your Dream Career</span>
             </h1>
             <p className="mb-8 max-w-lg text-lg leading-relaxed text-[#6B7280]">
-              Register with your KU email, verify OTP, and connect with verified employers — profiles and resume AI are live.
+              Sign up with your KU email, find jobs from verified employers, and talk to them directly once you match.
             </p>
             <div className="mb-10 flex flex-wrap items-center gap-4">
               <Link
@@ -140,47 +109,33 @@ export function LandingPage() {
             </div>
             <div className="flex flex-wrap items-center gap-6 text-sm text-[#6B7280]">
               <div className="flex items-center gap-2">
-                <CheckCircle size={15} className="text-green-500" /> Real auth + OTP
+                <CheckCircle size={15} className="text-green-500" /> KU email only
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle size={15} className="text-green-500" /> Live profiles
+                <CheckCircle size={15} className="text-green-500" /> Verified companies
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle size={15} className="text-green-500" /> Resume AI pipeline
+                <CheckCircle size={15} className="text-green-500" /> Resume feedback
               </div>
             </div>
           </div>
 
-          <div className="relative flex h-96 items-center justify-center">
+          <div aria-hidden className="relative hidden h-96 items-center justify-center sm:flex">
             {[2, 1, 0].map((i) => {
-              const c = HERO_COMPANIES[i];
+              const job = EXAMPLE_JOBS[i]!;
               return (
                 <div
-                  key={c.id}
-                  className="absolute overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xl"
-                  style={{
-                    width: 300,
-                    transform: `rotate(${(i - 1) * 5}deg) translateY(${(i - 1) * 8}px)`,
-                    zIndex: 3 - i,
-                  }}
+                  key={job.title}
+                  className="absolute w-[300px] overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xl"
+                  style={{ transform: `rotate(${(i - 1) * 5}deg) translateY(${(i - 1) * 8}px)`, zIndex: 3 - i }}
                 >
-                  <div className="h-24 bg-cover bg-center" style={{ backgroundImage: `url(${c.cover})` }} />
+                  <div className="h-24" style={{ background: job.color }} />
                   <div className="p-4">
-                    <div className="mb-2 flex items-center gap-3">
-                      <div
-                        className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white"
-                        style={{ background: c.color }}
-                      >
-                        {c.logo}
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[#111827]">{c.name}</p>
-                        <p className="text-xs text-[#6B7280]">{c.industry}</p>
-                      </div>
-                    </div>
+                    <p className="text-sm font-semibold text-[#111827]">{job.title}</p>
+                    <p className="mb-2 text-xs text-[#6B7280]">Example job · {job.place}</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {c.skills.map((s) => (
-                        <SkillTag key={s} label={s} />
+                      {job.skills.map((skill) => (
+                        <SkillTag key={skill} label={skill} />
                       ))}
                     </div>
                   </div>
@@ -197,7 +152,7 @@ export function LandingPage() {
             <h2 className="mb-3 text-3xl font-bold text-[#111827]">Everything you need to land your first role</h2>
             <p className="text-[#6B7280]">Built for KU students and verified employers.</p>
           </div>
-          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
             {features.map((f) => (
               <div
                 key={f.title}
@@ -216,7 +171,11 @@ export function LandingPage() {
           </div>
           <div className="mt-10 text-center">
             <Link to="/login/admin" className="text-sm font-medium text-[#6B7280] hover:text-[#2563EB]">
-              Admin sign in →
+              Admin sign in
+            </Link>
+            {' · '}
+            <Link to="/privacy" className="text-sm font-medium text-[#6B7280] hover:text-[#2563EB]">
+              Privacy
             </Link>
           </div>
         </div>

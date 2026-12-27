@@ -59,11 +59,11 @@ describe('Phase 4 Milestone 9 - testing matrix', () => {
     }
   });
 
-  it('registers Phase 4 migrations in apply-migrations script', () => {
-    const script = read(path.join(ROOT, 'scripts', 'apply-migrations.mjs'));
-    expect(script).toMatch(/phase4_resume_analysis\.sql/);
-    expect(script).toMatch(/phase4_fix_issues_identified\.sql/);
-    expect(script).toMatch(/phase4_resume_storage_bucket\.sql/);
+  it('ships the Phase 4 migrations', () => {
+    const files = fs.readdirSync(path.join(ROOT, 'supabase', 'migrations')).join(' ');
+    expect(files).toMatch(/phase4_resume_analysis\.sql/);
+    expect(files).toMatch(/phase4_fix_issues_identified\.sql/);
+    expect(files).toMatch(/phase4_resume_storage_bucket\.sql/);
   });
 
   it('documents npm run test:phase4 script', () => {

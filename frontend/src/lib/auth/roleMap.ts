@@ -31,7 +31,6 @@ export function screensForRole(role: UiRole): Set<string> {
   if (role === 'company') {
     return new Set([
       'dashboard',
-      'discover-students',
       'job-post',
       'applicants',
       'matches',
@@ -45,7 +44,9 @@ export function screensForRole(role: UiRole): Set<string> {
     'dashboard',
     'company-approval',
     'users',
+    'reports',
     'analytics',
+    'audit-log',
     'settings',
     'notifications',
   ]);

@@ -1,17 +1,15 @@
 import { Job, Worker } from 'bullmq';
-import dotenv from 'dotenv';
 import { createRedisConnection } from '../config/redis';
 import { env } from '../config/env';
 import { resumesRepository } from '../database/resumes.repository';
+import { isFinalFailure, studentFailureMessage } from '../modules/resumes/resumeAnalysis.failure';
 import { processResumeAnalysisJob } from '../modules/resumes/resumeAnalysis.processor';
 import { RESUME_ANALYSIS_QUEUE_NAME } from '../queues/resumeAnalysis.constants';
 import type { ResumeAnalysisJobPayload } from '../queues/resumeAnalysis.types';
-
-dotenv.config();
+import { logger } from '../utils/logger';
 
 function log(message: string, extra?: Record<string, unknown>): void {
-  const suffix = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.log(`[resume-analysis-worker] ${message}${suffix}`);
+  logger.info(message, { service: 'resume-analysis-worker', ...extra });
 }
 
 async function handleJob(job: Job<ResumeAnalysisJobPayload>): Promise<void> {
@@ -24,10 +22,7 @@ async function markAnalysisFailed(analysisId: string, message: string): Promise<
   try {
     await resumesRepository.failAnalysis(analysisId, message);
   } catch (error) {
-    log('Failed to mark analysis as failed', {
-      analysisId,
-      error: error instanceof Error ? error.message : String(error)
-    });
+    logger.error('Failed to mark analysis as failed', error, { analysisId });
   }
 }
 
@@ -54,23 +49,17 @@ async function startWorker(): Promise<Worker<ResumeAnalysisJobPayload>> {
       return;
     }
 
-    const attempts = job.opts.attempts ?? env.RESUME_ANALYSIS_JOB_ATTEMPTS;
-    const isFinalAttempt = job.attemptsMade >= attempts;
+    const isFinalAttempt = isFinalFailure(job, error, env.RESUME_ANALYSIS_JOB_ATTEMPTS);
 
-    log('Job failed', {
-      jobId: job.id,
-      attemptsMade: job.attemptsMade,
-      isFinalAttempt,
-      error: error.message
-    });
+    logger.error('Resume analysis job failed', error, { jobId: job.id, attemptsMade: job.attemptsMade, isFinalAttempt });
 
     if (isFinalAttempt) {
-      await markAnalysisFailed(job.data.analysisId, error.message);
+      await markAnalysisFailed(job.data.analysisId, studentFailureMessage(error));
     }
   });
 
   worker.on('error', (error) => {
-    log('Worker error', { error: error.message });
+    logger.error('Worker error', error);
   });
 
   log('Worker started', { concurrency: env.RESUME_ANALYSIS_QUEUE_CONCURRENCY });
@@ -97,6 +86,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error('[resume-analysis-worker] Fatal error:', error);
+  logger.error('Worker could not start', error);
   process.exit(1);
 });

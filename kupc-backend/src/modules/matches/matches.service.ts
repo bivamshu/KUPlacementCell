@@ -1,12 +1,15 @@
 import { companiesRepository } from '../../database/companies.repository';
+import { conversationsRepository } from '../../database/conversations.repository';
 import { jobsRepository } from '../../database/jobs.repository';
 import type { MatchRecord } from '../../database/matches.repository';
 import { matchesRepository } from '../../database/matches.repository';
 import { studentsRepository } from '../../database/students.repository';
 import { swipesRepository } from '../../database/swipes.repository';
+import { logger } from '../../utils/logger';
 import { Role } from '../auth';
 import { companyNotFoundError } from '../companies/companies.errors';
 import { jobNotFoundError } from '../jobs/jobs.errors';
+import { notify } from '../notifications/notifications.service';
 import { matchForbiddenError } from './matches.errors';
 import {
   toMatchCompanyCard,
@@ -26,6 +29,15 @@ function isUniqueViolation(error: unknown): boolean {
   const code = (error as { code?: string }).code;
   const message = String((error as { message?: string }).message ?? '').toLowerCase();
   return code === '23505' || message.includes('duplicate') || message.includes('unique');
+}
+
+/** Best effort: POST /conversations/ensure recovers if this fails. */
+async function openConversation(matchId: string): Promise<void> {
+  try {
+    await conversationsRepository.ensureForMatch(matchId);
+  } catch (error) {
+    logger.error('Failed to open conversation for match', error, { matchId });
+  }
 }
 
 async function hydrateMatches(
@@ -82,8 +94,7 @@ async function hydrateMatches(
 }
 
 /**
- * Phase 7 B4–B5 — match create + role-aware list with nested cards.
- * Conversations deferred to Phase 8.
+ * Match create + role-aware list with nested cards.
  */
 export const matchesService = {
   async create(companyUserId: string, input: CreateMatchServiceInput): Promise<MatchDto> {
@@ -115,6 +126,7 @@ export const matchesService = {
 
     const existing = await matchesRepository.findByTriple(input.studentId, company.id, job.id);
     if (existing) {
+      await openConversation(existing.id);
       return toMatchDto(existing);
     }
 
@@ -123,6 +135,12 @@ export const matchesService = {
         studentId: input.studentId,
         companyId: company.id,
         jobId: job.id
+      });
+      await openConversation(match.id);
+      await notify(match.student_id, 'match', {
+        match_id: match.id,
+        job_title: job.title,
+        company_name: company.company_name
       });
       return toMatchDto(match);
     } catch (error) {

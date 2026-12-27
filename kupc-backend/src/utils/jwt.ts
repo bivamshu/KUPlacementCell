@@ -1,6 +1,6 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env';
-import { Role } from '../modules/auth';
+import { Role } from '../modules/auth/auth.constants';
 
 export type AccessTokenPayload = {
   sub: string;

@@ -63,16 +63,6 @@ export const swipesRepository = {
     }
   },
 
-  async listJobIdsByStudent(studentId: string): Promise<string[]> {
-    const { data, error } = await supabaseAdmin.from('swipes').select('job_id').eq('student_id', studentId);
-
-    if (error) {
-      throw error;
-    }
-
-    return (data ?? []).map((row) => row.job_id as string);
-  },
-
   async listByStudent(studentId: string): Promise<SwipeRecord[]> {
     const { data, error } = await supabaseAdmin
       .from('swipes')
@@ -124,5 +114,22 @@ export const swipesRepository = {
     }
 
     return data;
+  },
+
+  /** True when the student liked at least one of the company's jobs. */
+  async hasStudentLikedCompany(studentId: string, companyId: string): Promise<boolean> {
+    const { data, error } = await supabaseAdmin
+      .from('swipes')
+      .select('id')
+      .eq('student_id', studentId)
+      .eq('company_id', companyId)
+      .eq('direction', 'right')
+      .limit(1);
+
+    if (error) {
+      throw error;
+    }
+
+    return (data?.length ?? 0) > 0;
   }
 };

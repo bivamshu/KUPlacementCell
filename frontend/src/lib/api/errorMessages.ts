@@ -35,7 +35,15 @@ const CODE_MESSAGES: Record<string, string> = {
   MATCH_FORBIDDEN: 'You cannot create or access that match.',
   MATCH_CONFLICT: 'A match already exists for this student and job.',
   INVALID_MATCH_PAYLOAD: 'Please check the match request and try again.',
-  NOT_IMPLEMENTED: 'This feature is not available yet.',
+  AUTH_UNAVAILABLE: 'Sign-in is busy right now. Please try again in a minute.',
+  RATE_LIMITED: 'Too many attempts. Please wait a little and try again.',
+  OTP_RESEND_TOO_SOON: 'Please wait a minute before requesting another code.',
+  INVALID_RESET_TOKEN: 'This reset link is invalid or has expired. Request a new one.',
+  INCORRECT_PASSWORD: 'That password is incorrect.',
+  CONVERSATION_NOT_FOUND: 'That conversation was not found.',
+  REPORT_ALREADY_OPEN: 'You already reported this account. We are reviewing it.',
+  INVALID_DOCUMENT_TYPE: 'Only PDF, JPEG or PNG documents are allowed.',
+  NETWORK_ERROR: 'Could not reach the server. Check your connection and try again.',
 };
 
 export function messageFromError(error: unknown, fallback = 'Something went wrong. Please try again.'): string {

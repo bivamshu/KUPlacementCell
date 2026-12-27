@@ -7,6 +7,9 @@ export type CompanyRequestRecord = {
   file_url: string | null;
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
+  storage_path?: string | null;
+  file_name?: string | null;
+  reviewed_at?: string | null;
 };
 
 export const companyRequestsRepository = {
@@ -14,6 +17,8 @@ export const companyRequestsRepository = {
     companyId: string;
     documentType: string;
     fileUrl?: string;
+    storagePath?: string;
+    fileName?: string;
   }): Promise<CompanyRequestRecord> {
     const { data, error } = await supabaseAdmin
       .from('company_verification_requests')
@@ -21,6 +26,7 @@ export const companyRequestsRepository = {
         company_id: input.companyId,
         document_type: input.documentType,
         file_url: input.fileUrl ?? null,
+        ...(input.storagePath ? { storage_path: input.storagePath, file_name: input.fileName ?? null } : {}),
         status: 'pending'
       })
       .select()
@@ -45,6 +51,20 @@ export const companyRequestsRepository = {
     }
 
     return data ?? [];
+  },
+
+  async findById(id: string): Promise<CompanyRequestRecord | null> {
+    const { data, error } = await supabaseAdmin
+      .from('company_verification_requests')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
   },
 
   async listPending(): Promise<CompanyRequestRecord[]> {

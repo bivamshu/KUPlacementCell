@@ -1,6 +1,6 @@
 import { RequestHandler } from 'express';
 import { ZodSchema } from 'zod';
-import { AUTH_ERROR_CODES } from '../modules/auth';
+import { AUTH_ERROR_CODES } from '../modules/auth/auth.constants';
 import { ValidationError } from '../utils/AppError';
 
 type RequestSchemaOutput = {

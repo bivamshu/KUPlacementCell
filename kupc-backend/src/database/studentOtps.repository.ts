@@ -62,5 +62,20 @@ export const studentOtpsRepository = {
     if (error) {
       throw error;
     }
+  },
+
+  async listCreatedSince(email: string, since: Date): Promise<Pick<StudentOtpRecord, 'id' | 'created_at'>[]> {
+    const { data, error } = await supabaseAdmin
+      .from('student_otps')
+      .select('id, created_at')
+      .eq('email', email)
+      .gte('created_at', since.toISOString())
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw error;
+    }
+
+    return data ?? [];
   }
 };

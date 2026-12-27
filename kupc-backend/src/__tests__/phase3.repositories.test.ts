@@ -25,7 +25,7 @@ const REQUIRED_EXPORTS: Record<string, string[]> = {
   'companies.repository.ts': ['companiesRepository', 'findByUserId', 'listPending', 'updateProfile'],
   'jobs.repository.ts': ['jobsRepository', 'create', 'listOpenForFeed', 'listByCompany', 'findById'],
   'resumes.repository.ts': ['resumesRepository', 'create', 'listByStudent', 'createAnalysis'],
-  'swipes.repository.ts': ['swipesRepository', 'create', 'findStudentRightSwipe', 'listJobIdsByStudent'],
+  'swipes.repository.ts': ['swipesRepository', 'create', 'findStudentRightSwipe'],
   'matches.repository.ts': ['matchesRepository', 'create', 'listByStudent', 'listByCompany', 'findByTriple'],
   'conversations.repository.ts': ['conversationsRepository', 'createForMatch', 'findByMatchId'],
   'messages.repository.ts': ['messagesRepository', 'create', 'listByConversation'],

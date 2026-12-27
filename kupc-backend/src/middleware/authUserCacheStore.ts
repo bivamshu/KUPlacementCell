@@ -1,7 +1,8 @@
 import Redis from 'ioredis';
+import { logger } from '../utils/logger';
 import { config } from '../config/config';
 import { env } from '../config/env';
-import { AuthenticatedUser } from '../modules/auth';
+import type { AuthenticatedUser } from '../modules/auth/auth.types';
 
 export type CachedUserIdentity = Omit<AuthenticatedUser, 'sessionId'>;
 
@@ -55,6 +56,7 @@ class RedisAuthUserCacheStore implements AuthUserCacheStore {
       maxRetriesPerRequest: 1,
       lazyConnect: true
     });
+    this.redis.on('error', (error) => logger.warn('User cache Redis unavailable', { error: error.message }));
     this.ttlSeconds = ttlSeconds;
   }
 

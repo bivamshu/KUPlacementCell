@@ -1,8 +1,10 @@
 import { UnrecoverableError } from 'bullmq';
 import { resumeStorage } from '../../config/resumeStorage';
 import { resumesRepository } from '../../database/resumes.repository';
+import { skillsRepository } from '../../database/skills.repository';
 import { studentsRepository } from '../../database/students.repository';
 import type { ResumeAnalysisJobPayload } from '../../queues/resumeAnalysis.types';
+import { logger } from '../../utils/logger';
 import { AnalysisStatus } from './resumes.constants';
 import { OpenAiAnalysisError, ResumeEmptyTextError } from './resumes.errors';
 import { extractTextFromPdf } from './resumes.extract';
@@ -53,6 +55,13 @@ export async function processResumeAnalysisJob(payload: ResumeAnalysisJobPayload
     });
 
     await studentsRepository.setActiveResume(payload.studentId, payload.resumeId);
+
+    try {
+      await skillsRepository.replaceForStudent(payload.studentId, Object.values(aiResult.extracted_skills).flat());
+    } catch (error) {
+      // The analysis itself succeeded; retrying would only spend more tokens.
+      logger.error('Failed to sync skills from resume', error, { studentId: payload.studentId });
+    }
   } catch (error) {
     if (error instanceof ResumeEmptyTextError) {
       throw new UnrecoverableError(`${error.code}: ${error.message}`);

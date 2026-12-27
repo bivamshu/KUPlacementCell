@@ -1,5 +1,11 @@
 import { apiRequest } from './client';
-import type { CompanyProfile, CompanyPublicCard, UpdateCompanyProfileBody } from './types';
+import type {
+  CompanyProfile,
+  CompanyPublicCard,
+  DocumentType,
+  UpdateCompanyProfileBody,
+  VerificationDocument,
+} from './types';
 
 export const companiesApi = {
   getMe() {
@@ -17,6 +23,20 @@ export const companiesApi = {
     const form = new FormData();
     form.append('file', file);
     return apiRequest<CompanyProfile>('/companies/me/logo', {
+      method: 'POST',
+      body: form,
+    });
+  },
+
+  listDocuments() {
+    return apiRequest<VerificationDocument[]>('/companies/me/verification-documents');
+  },
+
+  uploadDocument(documentType: DocumentType, file: File) {
+    const form = new FormData();
+    form.append('document_type', documentType);
+    form.append('file', file);
+    return apiRequest<VerificationDocument>('/companies/me/verification-documents', {
       method: 'POST',
       body: form,
     });

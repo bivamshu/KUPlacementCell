@@ -9,9 +9,7 @@ export const SWIPE_ERROR_CODES = {
   SWIPE_CONFLICT: 'SWIPE_CONFLICT',
   SWIPE_JOB_NOT_OPEN: 'SWIPE_JOB_NOT_OPEN',
   SWIPE_UNDO_EXPIRED: 'SWIPE_UNDO_EXPIRED',
-  INVALID_SWIPE_PAYLOAD: 'INVALID_SWIPE_PAYLOAD',
-  /** Scaffold placeholder until Milestone B2+ implement the handler. */
-  NOT_IMPLEMENTED: 'NOT_IMPLEMENTED'
+  INVALID_SWIPE_PAYLOAD: 'INVALID_SWIPE_PAYLOAD'
 } as const;
 
 export type SwipeErrorCode = (typeof SWIPE_ERROR_CODES)[keyof typeof SWIPE_ERROR_CODES];

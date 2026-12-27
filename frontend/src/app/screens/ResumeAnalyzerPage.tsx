@@ -184,7 +184,7 @@ export function ResumeAnalyzerPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[#111827]">Resume Analyzer</h1>
         <p className="mt-0.5 text-sm text-[#6B7280]">
-          Upload a PDF — analysis runs on the backend worker (Redis + OpenAI).
+          Upload a PDF for a score, skills and suggestions. Its text is sent to OpenAI for the analysis.
         </p>
       </div>
 
@@ -197,18 +197,18 @@ export function ResumeAnalyzerPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#E5E7EB] bg-white p-10 transition-colors hover:border-[#2563EB]">
+            <label className="flex cursor-pointer focus-within:border-[#2563EB] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#E5E7EB] bg-white p-10 transition-colors hover:border-[#2563EB]">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50">
                 <Upload size={24} className="text-[#2563EB]" />
               </div>
               <p className="font-semibold text-[#111827]">
-                {uploading ? 'Uploading…' : 'Drop a PDF resume'}
+                {uploading ? 'Uploading…' : 'Choose a PDF resume'}
               </p>
               <p className="text-sm text-[#6B7280]">PDF only · max 5MB</p>
               <input
                 type="file"
                 accept="application/pdf,.pdf"
-                className="hidden"
+                className="sr-only"
                 disabled={uploading}
                 onChange={(e) => void onUpload(e.target.files?.[0] ?? null)}
               />

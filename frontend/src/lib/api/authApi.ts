@@ -77,4 +77,36 @@ export const authApi = {
       method: 'POST',
     });
   },
+
+  resendOtp(email: string) {
+    return apiRequest<{ otp_sent: true }>('/auth/resend-otp', { method: 'POST', body: { email }, skipAuth: true });
+  },
+
+  forgotPassword(email: string) {
+    return apiRequest<{ email_sent: true }>('/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+      skipAuth: true,
+    });
+  },
+
+  resetPassword(token: string, password: string) {
+    return apiRequest<{ password_reset: true }>('/auth/reset-password', {
+      method: 'POST',
+      body: { token, password },
+      skipAuth: true,
+    });
+  },
+
+  /** Signs out every device, including this one. */
+  changePassword(currentPassword: string, newPassword: string) {
+    return apiRequest<{ password_changed: true }>('/auth/change-password', {
+      method: 'POST',
+      body: { current_password: currentPassword, new_password: newPassword },
+    });
+  },
+
+  deleteAccount(password: string) {
+    return apiRequest<{ deleted: true }>('/auth/me', { method: 'DELETE', body: { password } });
+  },
 };

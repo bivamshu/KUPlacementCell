@@ -76,5 +76,22 @@ export const reportsRepository = {
     }
 
     return data;
+  },
+
+  async findOpen(reporterId: string, targetUserId: string): Promise<ReportRecord | null> {
+    const { data, error } = await supabaseAdmin
+      .from('reports')
+      .select('*')
+      .eq('reporter_id', reporterId)
+      .eq('target_user_id', targetUserId)
+      .eq('status', 'open')
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
   }
 };

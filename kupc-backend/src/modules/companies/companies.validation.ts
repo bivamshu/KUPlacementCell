@@ -11,13 +11,20 @@ const optionalNullableString = (max: number) =>
     });
 
 const optionalNullableUrl = z
-  .union([z.string().url().max(500), z.literal(''), z.null()])
+  // http(s) only: this is rendered as a link, and z.url() alone accepts javascript: URLs.
+  .union([z.url({ protocol: /^https?$/ }).max(500), z.literal(''), z.null()])
   .optional()
   .transform((value) => {
     if (value === undefined) return undefined;
     if (value === '' || value === null) return null;
     return value;
   });
+
+export const COMPANY_DOCUMENT_TYPES = ['registration_certificate', 'pan_vat_certificate', 'other'] as const;
+
+export const uploadDocumentSchema = z.object({
+  body: z.object({ document_type: z.enum(COMPANY_DOCUMENT_TYPES) })
+});
 
 export const companyIdParamsSchema = z.object({
   params: z

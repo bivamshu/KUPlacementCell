@@ -1,4 +1,6 @@
 import type { Express } from 'express';
+import { resumeStorage } from '../../config/resumeStorage';
+import { swipesRepository } from '../../database/swipes.repository';
 import {
   buildProfileImageObjectPath,
   getProfileImageBucket,
@@ -8,6 +10,7 @@ import {
 import { resumesRepository } from '../../database/resumes.repository';
 import { studentsRepository } from '../../database/students.repository';
 import { assertValidImageBuffer } from '../../middleware/profileImageUpload';
+import { logger } from '../../utils/logger';
 import { AppError } from '../../utils/AppError';
 import {
   toActiveResumeSummary,
@@ -66,7 +69,8 @@ export const studentsService = {
     let publicUrl: string;
     try {
       publicUrl = await profileImageStorage.uploadImage('avatar', objectPath, file.buffer, file.mimetype);
-    } catch {
+    } catch (error) {
+      logger.error('Failed to store avatar', error, { userId });
       throw new AppError('Failed to store avatar image', 500, 'STORAGE_UPLOAD_FAILED');
     }
 
@@ -85,6 +89,19 @@ export const studentsService = {
 
     const activeResume = await loadActiveResumeSummary(updated.resume_id);
     return toStudentProfileDto(updated, activeResume);
+  },
+
+  /** A company may open a student's active resume only after that student liked one of its jobs. */
+  async getResumeUrlForCompany(companyId: string, studentId: string): Promise<{ url: string; file_name: string }> {
+    const liked = await swipesRepository.hasStudentLikedCompany(studentId, companyId);
+    const student = liked ? await studentsRepository.findById(studentId) : null;
+    const resume = student?.resume_id ? await resumesRepository.findById(student.resume_id) : null;
+
+    if (!resume) {
+      throw new AppError('No resume available for this student', 404, 'RESUME_NOT_FOUND');
+    }
+
+    return { url: await resumeStorage.signedUrl(resume.file_url), file_name: resume.file_name };
   },
 
   async getPublicById(id: string): Promise<StudentPublicCardDto> {

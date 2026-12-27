@@ -9,9 +9,7 @@ export const JOB_ERROR_CODES = {
   JOB_FORBIDDEN: 'JOB_FORBIDDEN',
   INVALID_JOB_PAYLOAD: 'INVALID_JOB_PAYLOAD',
   INVALID_JOB_TRANSITION: 'INVALID_JOB_TRANSITION',
-  SAVED_JOB_NOT_FOUND: 'SAVED_JOB_NOT_FOUND',
-  /** Scaffold placeholder until Milestone B2/B3/B4 implement the handler. */
-  NOT_IMPLEMENTED: 'NOT_IMPLEMENTED'
+  SAVED_JOB_NOT_FOUND: 'SAVED_JOB_NOT_FOUND'
 } as const;
 
 export type JobErrorCode = (typeof JOB_ERROR_CODES)[keyof typeof JOB_ERROR_CODES];

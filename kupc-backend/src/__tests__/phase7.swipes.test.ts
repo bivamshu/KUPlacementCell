@@ -50,7 +50,6 @@ jest.mock('../database/swipes.repository', () => ({
   swipesRepository: {
     create: jest.fn(),
     findByStudentAndJob: jest.fn(),
-    listJobIdsByStudent: jest.fn(),
     deleteByStudentAndJob: jest.fn()
   }
 }));
@@ -137,7 +136,6 @@ describe('Phase 7 Milestone B2 - record swipe + feed exclusion', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (savedJobsRepository.listByStudent as jest.Mock).mockResolvedValue([]);
-    (swipesRepository.listJobIdsByStudent as jest.Mock).mockResolvedValue([]);
     (swipesRepository.findByStudentAndJob as jest.Mock).mockResolvedValue(null);
   });
 
@@ -206,30 +204,27 @@ describe('Phase 7 Milestone B2 - record swipe + feed exclusion', () => {
     expect(swipesRepository.create).not.toHaveBeenCalled();
   });
 
-  it('GET /jobs as STUDENT passes excludeJobIds from swipes', async () => {
-    (swipesRepository.listJobIdsByStudent as jest.Mock).mockResolvedValue([jobId]);
+  it('GET /jobs as STUDENT excludes jobs they already swiped', async () => {
     (jobsRepository.listOpenFiltered as jest.Mock).mockResolvedValue([]);
     (companiesRepository.findByIds as jest.Mock).mockResolvedValue([]);
 
     const res = await request(app).get('/api/v1/jobs').set('x-test-role', Role.STUDENT);
 
     expect(res.status).toBe(200);
-    expect(swipesRepository.listJobIdsByStudent).toHaveBeenCalledWith(studentId);
     expect(jobsRepository.listOpenFiltered).toHaveBeenCalledWith(
-      expect.objectContaining({ excludeJobIds: [jobId] })
+      expect.objectContaining({ excludeSwipedBy: studentId })
     );
   });
 
-  it('GET /jobs as COMPANY does not load swipe exclusions', async () => {
+  it('GET /jobs as COMPANY excludes nothing', async () => {
     (jobsRepository.listOpenFiltered as jest.Mock).mockResolvedValue([openJob]);
     (companiesRepository.findByIds as jest.Mock).mockResolvedValue([approvedCompany]);
 
     const res = await request(app).get('/api/v1/jobs').set('x-test-role', Role.COMPANY);
 
     expect(res.status).toBe(200);
-    expect(swipesRepository.listJobIdsByStudent).not.toHaveBeenCalled();
     expect(jobsRepository.listOpenFiltered).toHaveBeenCalledWith(
-      expect.objectContaining({ excludeJobIds: [] })
+      expect.objectContaining({ excludeSwipedBy: undefined })
     );
   });
 });

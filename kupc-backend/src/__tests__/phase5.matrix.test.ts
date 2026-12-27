@@ -67,9 +67,9 @@ describe('Phase 5 Milestone B5 - testing matrix', () => {
     expect(fs.existsSync(path.join(SRC, 'middleware', 'profileImageUpload.ts'))).toBe(true);
   });
 
-  it('registers the Phase 5 bucket migration in apply-migrations script', () => {
-    const script = read(path.join(ROOT, 'scripts', 'apply-migrations.mjs'));
-    expect(script).toMatch(/phase5_profile_image_buckets\.sql/);
+  it('ships the Phase 5 bucket migration', () => {
+    const files = fs.readdirSync(path.join(ROOT, 'supabase', 'migrations')).join(' ');
+    expect(files).toMatch(/phase5_profile_image_buckets\.sql/);
   });
 
   it('documents npm run test:phase5 script', () => {

@@ -33,6 +33,11 @@ export const studentsController = {
     }
   }) as RequestHandler,
 
+  getResumeUrl: (async (req, res) => {
+    const data = await studentsService.getResumeUrlForCompany(req.user!.id, req.params.id as string);
+    res.status(200).json(successResponse(data, 'Resume link created'));
+  }) as RequestHandler,
+
   getPublicById: (async (req, res, next) => {
     try {
       const data = await studentsService.getPublicById(req.params.id as string);

@@ -2,7 +2,6 @@ import { companiesRepository } from '../../database/companies.repository';
 import type { JobRecord } from '../../database/jobs.repository';
 import { jobsRepository } from '../../database/jobs.repository';
 import { savedJobsRepository } from '../../database/savedJobs.repository';
-import { swipesRepository } from '../../database/swipes.repository';
 import { companyNotFoundError } from '../companies/companies.errors';
 import { Role } from '../auth';
 import {
@@ -18,6 +17,7 @@ import type {
   JobListQuery,
   UpdateJobServiceInput
 } from './jobs.types';
+import { isCompanyVisible } from '../companies/companies.visibility';
 
 export type JobViewer = {
   id: string;
@@ -132,16 +132,13 @@ export const jobsService = {
   },
 
   async listFeed(viewer: JobViewer, query: JobListQuery): Promise<JobFeedCardDto[]> {
-    const excludeJobIds =
-      viewer.role === Role.STUDENT ? await swipesRepository.listJobIdsByStudent(viewer.id) : [];
-
     const jobs = await jobsRepository.listOpenFiltered({
       q: query.q,
       jobType: query.job_type,
       location: query.location,
       // Express query values may remain strings even after Zod coerce + Object.assign.
       minCgpa: query.min_cgpa !== undefined ? Number(query.min_cgpa) : undefined,
-      excludeJobIds,
+      excludeSwipedBy: viewer.role === Role.STUDENT ? viewer.id : undefined,
       limit: Number(query.limit),
       offset: Number(query.offset)
     });
@@ -159,7 +156,7 @@ export const jobsService = {
     for (const job of jobs) {
       const company = companyById.get(job.company_id);
       // Defensive: never surface jobs from non-approved companies on the public feed.
-      if (!company || company.verification_status !== 'approved') {
+      if (!isCompanyVisible(company)) {
         continue;
       }
 
@@ -178,7 +175,7 @@ export const jobsService = {
 
     const company = await companiesRepository.findById(job.company_id);
 
-    if (!company || company.verification_status !== 'approved') {
+    if (!isCompanyVisible(company)) {
       throw jobNotFoundError();
     }
 
@@ -203,7 +200,7 @@ export const jobsService = {
 
     const company = await companiesRepository.findById(job.company_id);
 
-    if (!company || company.verification_status !== 'approved') {
+    if (!isCompanyVisible(company)) {
       throw jobNotFoundError();
     }
 
@@ -239,7 +236,7 @@ export const jobsService = {
       }
 
       const company = companyById.get(job.company_id);
-      if (!company || company.verification_status !== 'approved') {
+      if (!isCompanyVisible(company)) {
         continue;
       }
 

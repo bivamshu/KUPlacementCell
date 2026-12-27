@@ -1,8 +1,7 @@
 import multer from 'multer';
-import rateLimit from 'express-rate-limit';
 import { env } from '../config/env';
-import { errorResponse } from '../utils/apiResponse';
 import { AppError } from '../utils/AppError';
+import { uploadRateLimiter } from './rateLimiter';
 
 export const PROFILE_IMAGE_ERROR_CODES = {
   INVALID_FILE_TYPE: 'INVALID_FILE_TYPE',
@@ -81,17 +80,4 @@ export function assertValidImageBuffer(buffer: Buffer): void {
   }
 }
 
-export const profileImageRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (_req, res) => {
-    res.status(429).json(
-      errorResponse('Too many image uploads. Please try again later.', {
-        statusCode: 429,
-        retryAfter: '15 minutes'
-      })
-    );
-  }
-});
+export const profileImageRateLimiter = uploadRateLimiter('image', 20);

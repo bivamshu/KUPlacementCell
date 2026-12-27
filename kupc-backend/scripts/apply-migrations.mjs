@@ -1,6 +1,10 @@
 /**
- * Apply Supabase SQL migrations in order via DATABASE_URL
- * Run: npm run db:migrate
+ * Apply supabase/migrations/*.sql in filename order via DATABASE_URL.
+ * Run: npm run db:migrate            (add -- --dry-run to only list what is pending)
+ *
+ * Applied files are recorded in public.schema_migrations, and each file runs in its
+ * own transaction. On a database that predates the tracking table every file runs
+ * once more; they are all written to be idempotent.
  */
 import fs from 'fs';
 import path from 'path';
@@ -10,20 +14,11 @@ import pg from 'pg';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
+const migrationsDir = path.join(root, 'supabase', 'migrations');
 
-dotenv.config({ path: path.join(root, '.env') });
+if (process.env.KUPC_SKIP_DOTENV !== 'true') dotenv.config({ path: path.join(root, '.env') });
 
-const migrations = [
-  '20260709000000_phase2_auth_schema.sql',
-  '20260709000001_phase2_registration_rpcs.sql',
-  '20260710000000_phase3_schema.sql',
-  '20260710000001_phase3_indexes.sql',
-  '20260710000002_phase3_rls_policies.sql',
-  '20260711000000_phase4_resume_analysis.sql',
-  '20260711000001_phase4_fix_issues_identified.sql',
-  '20260712000000_phase4_resume_storage_bucket.sql',
-  '20260717000000_phase5_profile_image_buckets.sql'
-];
+const dryRun = process.argv.includes('--dry-run');
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
@@ -34,42 +29,53 @@ async function main() {
 
   const client = new pg.Client({
     connectionString: databaseUrl,
-    ssl: { rejectUnauthorized: false }
+    ssl: process.env.DATABASE_SSL === 'disable' ? false : { rejectUnauthorized: false }
   });
 
   await client.connect();
-  console.log('Connected to database.\n');
+  console.log(`Connected to ${client.host}/${client.database}\n`);
 
   try {
-    for (const file of migrations) {
-      const filePath = path.join(root, 'supabase', 'migrations', file);
-      const sql = fs.readFileSync(filePath, 'utf8');
-      console.log(`Applying ${file}...`);
-      await client.query(sql);
-      console.log(`  OK\n`);
+    const tracked = await client.query(`SELECT to_regclass('public.schema_migrations') AS t`);
+    const applied = tracked.rows[0].t
+      ? new Set((await client.query('SELECT name FROM public.schema_migrations')).rows.map((r) => r.name))
+      : new Set();
+
+    const pending = fs
+      .readdirSync(migrationsDir)
+      .filter((file) => file.endsWith('.sql') && !applied.has(file))
+      .sort();
+
+    if (dryRun || pending.length === 0) {
+      console.log(pending.length ? `Pending:\n  ${pending.join('\n  ')}` : 'Database is up to date.');
+      return;
     }
 
-    const tables = await client.query(`
-      SELECT table_name FROM information_schema.tables
-      WHERE table_schema = 'public'
-        AND table_name IN (
-          'users','students','companies','sessions','refresh_tokens','student_otps',
-          'company_verification_requests','skills','resumes','resume_analysis','student_skills',
-          'jobs','swipes','matches','saved_jobs','conversations','messages',
-          'notifications','reports','analytics_events'
-        )
-      ORDER BY table_name
-    `);
+    if (!tracked.rows[0].t) {
+      await client.query(`
+        CREATE TABLE public.schema_migrations (
+          name TEXT PRIMARY KEY,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY;
+      `);
+    }
 
-    console.log('Tables present:', tables.rows.map((r) => r.table_name).join(', '));
+    for (const file of pending) {
+      console.log(`Applying ${file}...`);
+      await client.query('BEGIN');
+      try {
+        await client.query(fs.readFileSync(path.join(migrationsDir, file), 'utf8'));
+        await client.query('INSERT INTO public.schema_migrations (name) VALUES ($1)', [file]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      }
+    }
 
-    const rpcs = await client.query(`
-      SELECT routine_name FROM information_schema.routines
-      WHERE routine_schema = 'public'
-        AND routine_name IN ('register_student_profile','register_company_profile')
-    `);
-
-    console.log('RPCs present:', rpcs.rows.map((r) => r.routine_name).join(', '));
+    // PostgREST caches the schema; without this new tables/functions 404 for a while.
+    await client.query(`NOTIFY pgrst, 'reload schema'`);
     console.log('\nMigrations complete.');
   } finally {
     await client.end();

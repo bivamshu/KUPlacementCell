@@ -92,6 +92,13 @@ export function RegisterCompanyPage() {
         <button type="submit" disabled={submitting} className={`${primaryBtnClass} mt-2`}>
           {submitting ? 'Creating account…' : 'Register company'}
         </button>
+        <p className="mt-3 text-xs text-[#6B7280]">
+          By registering you accept{' '}
+          <Link to="/privacy" className="font-medium text-[#2563EB] hover:underline">
+            how KUPC uses your data
+          </Link>
+          .
+        </p>
       </form>
     </AuthShell>
   );

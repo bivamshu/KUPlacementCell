@@ -101,9 +101,8 @@ describe('Phase 7 Milestone B6 - testing matrix', () => {
   it('excludes swiped job IDs from student job feed', () => {
     const jobsService = read(path.join(SRC, 'modules', 'jobs', 'jobs.service.ts'));
     const jobsRepo = read(path.join(SRC, 'database', 'jobs.repository.ts'));
-    expect(jobsService).toMatch(/listJobIdsByStudent/);
-    expect(jobsService).toMatch(/excludeJobIds/);
-    expect(jobsRepo).toMatch(/excludeJobIds/);
+    expect(jobsService).toMatch(/excludeSwipedBy/);
+    expect(jobsRepo).toMatch(/p_student_id: input\.excludeSwipedBy/);
   });
 
   it('enforces undo TTL and refuses undo when a match exists', () => {

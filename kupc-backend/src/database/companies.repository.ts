@@ -9,6 +9,10 @@ export type CompanyRecord = {
   industry: string | null;
   description: string | null;
   logo_url: string | null;
+  /** Why an admin rejected the company; cleared on approval. */
+  verification_note?: string | null;
+  /** Mirrors the owning account's suspension (kept in sync by a trigger). */
+  suspended?: boolean;
   created_at: string;
   updated_at: string;
 };

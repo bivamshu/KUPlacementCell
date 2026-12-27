@@ -2,6 +2,7 @@ import { UnrecoverableError } from 'bullmq';
 import { AnalysisStatus, RESUME_ERROR_CODES } from '../modules/resumes/resumes.constants';
 import { processResumeAnalysisJob } from '../modules/resumes/resumeAnalysis.processor';
 import { resumesRepository } from '../database/resumes.repository';
+import { skillsRepository } from '../database/skills.repository';
 import { studentsRepository } from '../database/students.repository';
 import { resumeStorage } from '../config/resumeStorage';
 import { extractTextFromPdf } from '../modules/resumes/resumes.extract';
@@ -20,6 +21,10 @@ jest.mock('../database/students.repository', () => ({
   studentsRepository: {
     setActiveResume: jest.fn()
   }
+}));
+
+jest.mock('../database/skills.repository', () => ({
+  skillsRepository: { replaceForStudent: jest.fn() }
 }));
 
 jest.mock('../config/resumeStorage', () => ({
@@ -132,6 +137,7 @@ describe('Phase 4 Milestone 4–7 - resume analysis processor', () => {
       payload.studentId,
       payload.resumeId
     );
+    expect(skillsRepository.replaceForStudent).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining(['Python']));
   });
 
   it('does not re-mark processing analysis', async () => {

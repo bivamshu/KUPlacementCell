@@ -6,6 +6,7 @@ import { resumesRepository } from '../../database/resumes.repository';
 import { studentsRepository } from '../../database/students.repository';
 import { enqueueResumeAnalysis } from '../../queues/resumeAnalysis.queue';
 import { AppError } from '../../utils/AppError';
+import { logger } from '../../utils/logger';
 import { AnalysisStatus, RESUME_ERROR_CODES } from './resumes.constants';
 import { toAnalysisResponse, toResumeListItem } from './resumes.mapper';
 import type { AnalysisResponse, ResumeListItem, UploadResumeResponse } from './resumes.types';
@@ -40,7 +41,8 @@ export const resumesService = {
 
     try {
       await resumeStorage.uploadPdf(objectPath, file.buffer);
-    } catch {
+    } catch (error) {
+      logger.error('Failed to store resume', error, { studentId });
       throw new AppError('Failed to store resume file', 500, 'STORAGE_UPLOAD_FAILED');
     }
 
@@ -69,6 +71,8 @@ export const resumesService = {
         status: 'pending'
       };
     } catch (error) {
+      // Leave no row pointing at a file that is about to be removed (e.g. queue down).
+      await resumesRepository.deleteById(resumeId).catch(() => undefined);
       await resumeStorage.deleteObject(objectPath).catch(() => undefined);
       throw error;
     }
@@ -106,7 +110,8 @@ export const resumesService = {
 
     try {
       await resumeStorage.deleteObject(resume.file_url);
-    } catch {
+    } catch (error) {
+      logger.error('Failed to delete resume', error, { studentId, resumeId });
       throw new AppError('Failed to delete resume file', 500, 'STORAGE_DELETE_FAILED');
     }
 

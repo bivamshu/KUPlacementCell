@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { authApi } from '../api/authApi';
-import { SESSION_EXPIRED_EVENT } from '../api/errors';
+import { ApiError, SESSION_EXPIRED_EVENT } from '../api/errors';
 import type { AuthMeUser, LoginInput } from '../api/types';
 import { AuthContext, type AuthContextValue, type AuthStatus } from './authContextInstance';
 import { tokenStore } from './tokenStore';
@@ -28,10 +28,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(me);
       setStatus('authenticated');
       return me;
-    } catch {
-      tokenStore.clear();
+    } catch (err) {
       setUser(null);
-      setStatus('anonymous');
+      // Only a real rejection ends the session; an outage or rate limit must not.
+      if (err instanceof ApiError && (err.statusCode === 401 || err.statusCode === 403)) {
+        tokenStore.clear();
+        setStatus('anonymous');
+      } else {
+        setStatus('unavailable');
+      }
       return null;
     }
   }, []);

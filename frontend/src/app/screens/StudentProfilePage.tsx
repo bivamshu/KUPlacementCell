@@ -145,13 +145,13 @@ export function StudentProfilePage() {
               {profile.department ? ` · ${profile.department}` : ''}
             </p>
           </div>
-          <label className="mb-1 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E5E7EB] px-3 py-2 text-sm font-medium text-[#374151] hover:border-[#2563EB] hover:text-[#2563EB]">
+          <label className="mb-1 inline-flex cursor-pointer focus-within:border-[#2563EB] items-center gap-2 rounded-lg border border-[#E5E7EB] px-3 py-2 text-sm font-medium text-[#374151] hover:border-[#2563EB] hover:text-[#2563EB]">
             <Upload size={14} />
             {uploading ? 'Uploading…' : 'Change avatar'}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              className="hidden"
+              className="sr-only"
               disabled={uploading}
               onChange={(e) => void onAvatar(e.target.files?.[0] ?? null)}
             />

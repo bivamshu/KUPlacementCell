@@ -2,30 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Building2, Upload } from 'lucide-react';
 import { EmptyState } from '../../components/ui-app/EmptyState';
 import { ErrorBanner } from '../../components/ui-app/ErrorBanner';
+import { StatusBadge } from '../../components/ui-app/StatusBadge';
 import { LoadingSpinner } from '../../components/ui-app/LoadingSpinner';
 import {
   companiesApi,
   type CompanyProfile,
-  type CompanyVerificationStatus,
   type UpdateCompanyProfileBody,
 } from '../../lib/api';
 import { messageFromError } from '../../lib/api/errorMessages';
+import { VerificationDocuments } from './VerificationDocuments';
 
 const fieldClass =
   'w-full rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-sm outline-none focus:border-[#2563EB]';
-
-function statusBadge(status: CompanyVerificationStatus) {
-  const map = {
-    pending: 'bg-amber-50 text-amber-700 border-amber-200',
-    approved: 'bg-green-50 text-green-700 border-green-200',
-    rejected: 'bg-red-50 text-red-700 border-red-200',
-  } as const;
-  return (
-    <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase ${map[status]}`}>
-      {status}
-    </span>
-  );
-}
 
 export function CompanyProfilePage() {
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
@@ -115,19 +103,19 @@ export function CompanyProfilePage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#111827]">Company profile</h1>
-          <p className="mt-0.5 text-sm text-[#6B7280]">Public presence & verification status.</p>
+          <p className="mt-0.5 text-sm text-[#6B7280]">What students see, and your verification status.</p>
         </div>
-        {statusBadge(profile.verification_status)}
+        <StatusBadge status={profile.verification_status} />
       </div>
 
       {profile.verification_status === 'pending' && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          Your company is pending admin verification. Job posting will unlock after approval.
+          The placement office is reviewing your company. You can post jobs once it is approved.
         </div>
       )}
       {profile.verification_status === 'rejected' && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Verification was rejected. Contact the placement office for next steps.
+          {profile.verification_note ?? 'Verification was rejected.'} Upload a new document to be reviewed again.
         </div>
       )}
 
@@ -152,18 +140,20 @@ export function CompanyProfilePage() {
             {profile.verified_at ? `Verified ${new Date(profile.verified_at).toLocaleDateString()}` : 'Not verified yet'}
           </p>
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E5E7EB] px-3 py-2 text-sm font-medium hover:border-[#2563EB] hover:text-[#2563EB]">
+        <label className="inline-flex cursor-pointer focus-within:border-[#2563EB] items-center gap-2 rounded-lg border border-[#E5E7EB] px-3 py-2 text-sm font-medium hover:border-[#2563EB] hover:text-[#2563EB]">
           <Upload size={14} />
           {uploading ? 'Uploading…' : 'Upload logo'}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            className="hidden"
+            className="sr-only"
             disabled={uploading}
             onChange={(e) => void onLogo(e.target.files?.[0] ?? null)}
           />
         </label>
       </div>
+
+      <VerificationDocuments onUploaded={async () => setProfile(await companiesApi.getMe())} />
 
       <form onSubmit={onSave} className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-5">
         <div className="grid gap-4 md:grid-cols-2">

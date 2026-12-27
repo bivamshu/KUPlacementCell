@@ -1,4 +1,4 @@
-import { AuthenticatedUser } from '../modules/auth';
+import type { AuthenticatedUser } from '../modules/auth/auth.types';
 import { authUserCacheStore } from './authUserCacheStore';
 
 type CachedUserIdentity = Omit<AuthenticatedUser, 'sessionId'>;

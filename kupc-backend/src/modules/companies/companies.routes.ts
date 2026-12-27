@@ -6,10 +6,11 @@ import {
   profileImageRateLimiter,
   profileImageUploadMiddleware
 } from '../../middleware/profileImageUpload';
+import { companyDocumentRateLimiter, companyDocumentUpload } from '../../middleware/companyDocumentUpload';
 import { validate } from '../../middleware/validate';
 import { Role } from '../auth';
 import { companiesController } from './companies.controller';
-import { companyIdParamsSchema, updateCompanyProfileSchema } from './companies.validation';
+import { companyIdParamsSchema, updateCompanyProfileSchema, uploadDocumentSchema } from './companies.validation';
 
 const router = Router();
 
@@ -39,6 +40,16 @@ router.post(
   profileImageRateLimiter,
   handleLogoUpload,
   companiesController.uploadLogo
+);
+
+router.get('/me/verification-documents', authorize(Role.COMPANY), companiesController.listDocuments);
+router.post(
+  '/me/verification-documents',
+  authorize(Role.COMPANY),
+  companyDocumentRateLimiter,
+  companyDocumentUpload,
+  validate(uploadDocumentSchema),
+  companiesController.uploadDocument
 );
 
 // Register /:id after /me so "me" is never treated as an id.

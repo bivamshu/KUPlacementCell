@@ -4,6 +4,8 @@ import { env } from '../../config/env';
 const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters long')
+  // bcrypt, used by Supabase Auth, ignores everything past 72 bytes.
+  .max(72, 'Password must be at most 72 characters long')
   .regex(/\d/, 'Password must contain at least one number');
 
 const kuEmailSchema = z
@@ -35,7 +37,7 @@ export const registerCompanySchema = z.object({
       company_name: z.string().min(2).max(150),
       email: z.string().email(),
       password: passwordSchema,
-      website: z.string().url().optional()
+      website: z.url({ protocol: /^https?$/ }).optional()
     })
     .strip()
 });
@@ -44,7 +46,7 @@ export const companyVerificationDocumentSchema = z.object({
   body: z
     .object({
       document_type: z.string().min(2).max(100),
-      file_url: z.string().url().or(z.literal(''))
+      file_url: z.url({ protocol: /^https$/ }).or(z.literal(''))
     })
     .strip()
 });
@@ -92,6 +94,22 @@ export const logoutSchema = z.object({
       refresh_token: z.string().min(1)
     })
     .strip()
+});
+
+export const emailOnlySchema = z.object({
+  body: z.object({ email: z.string().email() }).strip()
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({ token: z.string().min(20).max(200), password: passwordSchema }).strip()
+});
+
+export const changePasswordSchema = z.object({
+  body: z.object({ current_password: z.string().min(1), new_password: passwordSchema }).strip()
+});
+
+export const deleteAccountSchema = z.object({
+  body: z.object({ password: z.string().min(1) }).strip()
 });
 
 export type RegisterStudentInput = z.infer<typeof registerStudentSchema>['body'];

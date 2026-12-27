@@ -1,3 +1,4 @@
+import { createSignedUrl } from './documentStorage';
 import { env } from './env';
 import { supabaseAdmin } from './supabase';
 
@@ -31,6 +32,10 @@ export const resumeStorage = {
     if (error) {
       throw error;
     }
+  },
+
+  signedUrl(objectPath: string): Promise<string> {
+    return createSignedUrl(getResumeStorageBucket(), objectPath);
   },
 
   async downloadPdf(objectPath: string): Promise<Buffer> {

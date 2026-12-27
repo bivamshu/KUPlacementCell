@@ -43,7 +43,7 @@ jest.mock('../database/swipes.repository', () => ({
   swipesRepository: {
     create: jest.fn(),
     findByStudentAndJob: jest.fn(),
-    listJobIdsByStudent: jest.fn()
+    listByStudent: jest.fn()
   }
 }));
 
@@ -52,7 +52,6 @@ import { companiesRepository } from '../database/companies.repository';
 import { jobsRepository } from '../database/jobs.repository';
 import { swipesRepository } from '../database/swipes.repository';
 import { AUTH_ERROR_CODES, Role } from '../modules/auth';
-import { SWIPE_ERROR_CODES } from '../modules/swipes';
 
 jest.mock('../middleware/authenticate', () => ({
   authenticate: (req: any, _res: any, next: any) => {
@@ -203,10 +202,11 @@ describe('Phase 7 Milestone B1 - swipes/matches module scaffold', () => {
     expect(res.body?.error?.code).toBe(AUTH_ERROR_CODES.PENDING_VERIFICATION);
   });
 
-  it('GET /swipes/me as STUDENT -> 501 NOT_IMPLEMENTED', async () => {
+  it('GET /swipes/me as STUDENT -> own swipe history', async () => {
+    (swipesRepository.listByStudent as jest.Mock).mockResolvedValue([]);
     const res = await request(app).get('/api/v1/swipes/me').set('x-test-role', Role.STUDENT);
-    expect(res.status).toBe(501);
-    expect(res.body?.error?.code).toBe(SWIPE_ERROR_CODES.NOT_IMPLEMENTED);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
   });
 
   it('POST /matches as STUDENT -> 403 INSUFFICIENT_ROLE', async () => {

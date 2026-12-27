@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ErrorBanner } from '../../../components/ui-app/ErrorBanner';
 import { authApi } from '../../../lib/api';
@@ -15,6 +15,26 @@ export function VerifyOtpPage() {
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  async function onResend() {
+    setError('');
+    setResent(false);
+    setCooldown(60);
+    try {
+      await authApi.resendOtp(email);
+      setResent(true);
+    } catch (err) {
+      setError(messageFromError(err));
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -34,7 +54,7 @@ export function VerifyOtpPage() {
   return (
     <AuthShell
       title="Verify email"
-      subtitle="Enter the 6-digit OTP sent to your KU email."
+      subtitle="Enter the 6-digit code sent to your KU email."
       footer={
         <>
           Wrong email?{' '}
@@ -59,10 +79,11 @@ export function VerifyOtpPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </Field>
-        <Field label="OTP">
+        <Field label="Verification code">
           <input
             required
             inputMode="numeric"
+            autoComplete="one-time-code"
             pattern="\d{6}"
             maxLength={6}
             placeholder="••••••"
@@ -73,6 +94,19 @@ export function VerifyOtpPage() {
         </Field>
         <button type="submit" disabled={submitting || otp.length !== 6} className={`${primaryBtnClass} mt-2`}>
           {submitting ? 'Verifying…' : 'Verify & continue'}
+        </button>
+        {resent && (
+          <p role="status" className="mt-3 text-sm text-green-700">
+            If this account needs verifying, a new code is on its way.
+          </p>
+        )}
+        <button
+          type="button"
+          disabled={!email || cooldown > 0}
+          onClick={() => void onResend()}
+          className="mt-3 text-sm font-medium text-[#2563EB] hover:underline disabled:text-[#6B7280] disabled:no-underline"
+        >
+          {cooldown > 0 ? `Send another code in ${cooldown}s` : 'Send a new code'}
         </button>
       </form>
     </AuthShell>

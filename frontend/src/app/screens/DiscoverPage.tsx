@@ -10,6 +10,7 @@ import {
   Search,
   SlidersHorizontal,
   Star,
+  Undo2,
   X,
 } from 'lucide-react';
 import { Link } from 'react-router';
@@ -25,10 +26,14 @@ import {
   type JobType,
   type SwipeDirection,
 } from '../../lib/api';
+import { secondaryButton } from '../../components/ui-app/styles';
 import { messageFromError } from '../../lib/api/errorMessages';
 
 const fieldClass =
   'w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs text-[#374151] outline-none focus:border-[#2563EB]';
+
+/** The API allows undo for 30 seconds; stop offering it slightly earlier. */
+const UNDO_WINDOW_MS = 28_000;
 
 function jobTypeLabel(type: JobType | null) {
   if (!type) return null;
@@ -87,7 +92,15 @@ export function DiscoverPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [swiping, setSwiping] = useState(false);
   const [deckExhausted, setDeckExhausted] = useState(false);
+  const [undoable, setUndoable] = useState<JobFeedCard | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const swipingRef = useRef(false);
+
+  useEffect(() => {
+    if (!undoable) return;
+    const timer = window.setTimeout(() => setUndoable(null), UNDO_WINDOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [undoable]);
 
   const load = useCallback(async (nextFilters: FilterState) => {
     setLoading(true);
@@ -139,6 +152,7 @@ export function DiscoverPage() {
 
     try {
       await swipesApi.create({ job_id: target.id, direction: dir });
+      setUndoable(target);
       finishSwipe(dir, target.id);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'SWIPE_CONFLICT') {
@@ -148,6 +162,21 @@ export function DiscoverPage() {
       swipingRef.current = false;
       setSwiping(false);
       setDragX(0);
+      setError(messageFromError(err));
+    }
+  }
+
+  async function undo() {
+    if (!undoable || swipingRef.current) return;
+    const target = undoable;
+    setUndoable(null);
+    setError('');
+    try {
+      await swipesApi.undo(target.id);
+      setJobs((prev) => [target, ...prev.filter((j) => j.id !== target.id)]);
+      setCardIndex(0);
+      setDeckExhausted(false);
+    } catch (err) {
       setError(messageFromError(err));
     }
   }
@@ -175,6 +204,7 @@ export function DiscoverPage() {
   function applyFilters(e: FormEvent) {
     e.preventDefault();
     setFilters(draft);
+    setFiltersOpen(false);
     void load(draft);
   }
 
@@ -189,7 +219,7 @@ export function DiscoverPage() {
   const nopeOpacity = Math.max(0, -dragX / 80);
 
   return (
-    <div className="flex h-full gap-4 overflow-hidden p-4">
+    <div className="flex min-h-full flex-col gap-4 overflow-x-hidden p-4 md:h-full md:flex-row">
       {/* Side: session context */}
       <aside className="hidden w-52 shrink-0 space-y-3 lg:block">
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
@@ -215,6 +245,16 @@ export function DiscoverPage() {
         </div>
       </aside>
 
+      <button
+        type="button"
+        aria-expanded={filtersOpen}
+        onClick={() => setFiltersOpen((open) => !open)}
+        className={`${secondaryButton} md:hidden`}
+      >
+        <SlidersHorizontal size={14} />
+        {filtersOpen ? 'Hide filters' : 'Filters'}
+      </button>
+
       {/* Center deck */}
       <div className="relative flex flex-1 flex-col items-center justify-center gap-4">
         {error && (
@@ -227,13 +267,13 @@ export function DiscoverPage() {
           <LoadingSpinner label="Loading openings…" />
         ) : !job ? (
           <EmptyState
-            title={deckExhausted ? 'You’re caught up' : 'No open jobs'}
+            title={deckExhausted ? 'You’re caught up' : 'No new jobs'}
             description={
               deckExhausted
                 ? 'You’ve reviewed every job in this feed. Refresh later for new openings — swiped roles stay out of your deck.'
                 : filters.q || filters.job_type || filters.location || filters.min_cgpa
                   ? 'Try clearing filters or broadening your search.'
-                  : 'When companies publish roles, they will show up here.'
+                  : 'You have seen every open job. New ones will show up here.'
             }
             icon={<Compass className="text-[#E5E7EB]" size={40} />}
             action={
@@ -248,7 +288,7 @@ export function DiscoverPage() {
           />
         ) : (
           <>
-            <div className="relative" style={{ width: 360, height: 520 }}>
+            <div className="relative h-[min(520px,60dvh)] w-full max-w-[360px]">
               {/* Stack peek */}
               {jobs.slice(cardIndex + 1, cardIndex + 3).map((peek, i) => (
                 <div
@@ -328,7 +368,7 @@ export function DiscoverPage() {
                     )}
                   </div>
 
-                  <div className="space-y-3 overflow-y-auto p-5" style={{ maxHeight: 320 }}>
+                  <div className="h-[calc(100%-9rem)] space-y-3 overflow-y-auto p-5">
                     <div>
                       <Link
                         to={`/app/jobs/${job.id}`}
@@ -410,10 +450,16 @@ export function DiscoverPage() {
             </p>
           </>
         )}
+        {undoable && !loading && (
+          <button type="button" onClick={() => void undo()} disabled={swiping} className={secondaryButton}>
+            <Undo2 size={14} />
+            Undo {undoable.title}
+          </button>
+        )}
       </div>
 
       {/* Filters */}
-      <aside className="hidden w-56 shrink-0 md:block">
+      <aside className={`${filtersOpen ? 'block' : 'hidden'} order-first w-full shrink-0 md:order-none md:block md:w-56`}>
         <form
           onSubmit={applyFilters}
           className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-4"
@@ -432,7 +478,8 @@ export function DiscoverPage() {
               <input
                 value={draft.q}
                 onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))}
-                placeholder="Title or keywords"
+                aria-label="Search"
+              placeholder="Title or keywords"
                 className={`${fieldClass} pl-7`}
               />
             </div>
@@ -441,6 +488,7 @@ export function DiscoverPage() {
           <div>
             <p className="mb-1.5 text-xs font-medium text-[#374151]">Job type</p>
             <select
+              aria-label="Job type"
               value={draft.job_type}
               onChange={(e) =>
                 setDraft((d) => ({ ...d, job_type: e.target.value as JobType | '' }))
@@ -459,6 +507,7 @@ export function DiscoverPage() {
             <input
               value={draft.location}
               onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))}
+              aria-label="Location"
               placeholder="e.g. Dhulikhel"
               className={fieldClass}
             />
@@ -473,6 +522,7 @@ export function DiscoverPage() {
               step={0.01}
               value={draft.min_cgpa}
               onChange={(e) => setDraft((d) => ({ ...d, min_cgpa: e.target.value }))}
+              aria-label="Minimum CGPA"
               placeholder="e.g. 3.0"
               className={fieldClass}
             />

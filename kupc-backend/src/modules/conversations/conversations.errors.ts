@@ -20,9 +20,3 @@ export function invalidMessagePayloadError(message = 'Invalid message payload'):
 export function invalidConversationPayloadError(message = 'Invalid conversation payload'): AppError {
   return new AppError(message, 400, CONVERSATION_ERROR_CODES.INVALID_CONVERSATION_PAYLOAD);
 }
-
-export function conversationNotImplementedError(
-  message = 'Conversations handler not implemented yet (Phase 8 B2+)'
-): AppError {
-  return new AppError(message, 501, CONVERSATION_ERROR_CODES.NOT_IMPLEMENTED);
-}

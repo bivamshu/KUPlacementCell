@@ -1,6 +1,6 @@
 # KUPC Phase 8 — Chat & Conversations
 
-**Status:** B1 complete; B2–B6 / F1–F5 pending  
+**Status:** Complete (2026-12-25)  
 **Date:** 2026-07-18  
 **Depends on:** Phase 2 (Auth), Phase 3B (`conversations` / `messages` repos), Phase 7 (live matches)  
 **References:** `KUPC_Phase8_Specification.pdf`  
@@ -9,16 +9,16 @@
 | Milestone | Side | Topic | Status |
 | --- | --- | --- | --- |
 | B1 | Backend | Chat module scaffold & contracts | **Complete** |
-| B2 | Backend | Ensure conversation + list mine | Pending |
-| B3 | Backend | Send / list / mark-read messages | Pending |
-| B4 | Backend | Match → conversation hook | Pending |
-| B5 | Backend | Notifications (optional) | Pending |
-| B6 | Backend | Swagger, hardening & test matrix | Pending |
-| F1 | Frontend | conversationsApi + messagesApi | Pending |
-| F2 | Frontend | Matches → Chat entry | Pending |
-| F3 | Frontend | Live Chat page | Pending |
-| F4 | Frontend | Notifications polish (optional) | Pending |
-| F5 | Frontend | Polish + docs | Pending |
+| B2 | Backend | Ensure conversation + list mine | **Complete** |
+| B3 | Backend | Send / list / mark-read messages | **Complete** |
+| B4 | Backend | Match → conversation hook | **Complete** |
+| B5 | Backend | Notifications (optional) | **Complete** |
+| B6 | Backend | Swagger, hardening & test matrix | **Complete** |
+| F1 | Frontend | conversationsApi + messagesApi | **Complete** |
+| F2 | Frontend | Matches → Chat entry | **Complete** |
+| F3 | Frontend | Live Chat page | **Complete** |
+| F4 | Frontend | Notifications polish (optional) | **Complete** |
+| F5 | Frontend | Polish + docs | **Complete** |
 
 ---
 
@@ -116,4 +116,18 @@ Without shared DTOs and route order (`/me`, `/ensure`, `/:id/messages` before ba
 | Stub behavior | Valid student/company calls → 501 `NOT_IMPLEMENTED` |
 | Tests | `npm run test:phase8` green |
 
-**What comes next:** Milestone B2 — implement `ensure` + `listMine` (participant checks + nested cards).
+---
+
+# Milestones B2–B6 and F1–F5 — As Built
+
+| Topic | Behaviour |
+| --- | --- |
+| Opening a conversation | Created with the match. `POST /conversations/ensure` returns it, or creates it if that failed |
+| Access | Only the two participants. Anyone else gets `404`, the same as an unknown id |
+| `GET /conversations/me` | One query (`list_conversations` SQL function), latest activity first, with last message and unread count |
+| `GET /conversations/:id/messages` | The newest `limit` messages, oldest first. `before=<message id>` returns the page before it |
+| `POST /conversations/:id/messages` | `201`. Notifies the other person, with at most one unread notification per conversation. 40 per minute |
+| `POST /conversations/:id/read` | Marks received messages read and clears the message notification |
+| Realtime | The page polls: messages every 4 s, list every 10 s, notification count every 30 s, only while the tab is visible |
+
+`NOT_IMPLEMENTED` no longer exists. The B1 section above describes the original stubs.

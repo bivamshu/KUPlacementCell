@@ -66,7 +66,7 @@ export function AdminLoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </Field>
-        <Field label="TOTP (if enabled)">
+        <Field label="Authenticator code">
           <input
             inputMode="numeric"
             maxLength={6}

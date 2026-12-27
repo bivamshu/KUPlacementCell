@@ -81,8 +81,15 @@ export function RegisterStudentPage() {
           <p className="mt-1 text-xs text-[#9CA3AF]">At least 8 characters, including a number.</p>
         </Field>
         <button type="submit" disabled={submitting} className={`${primaryBtnClass} mt-2`}>
-          {submitting ? 'Sending OTP…' : 'Create account'}
+          {submitting ? 'Creating account…' : 'Create account'}
         </button>
+        <p className="mt-3 text-xs text-[#6B7280]">
+          By registering you accept{' '}
+          <Link to="/privacy" className="font-medium text-[#2563EB] hover:underline">
+            how KUPC uses your data
+          </Link>
+          .
+        </p>
       </form>
     </AuthShell>
   );

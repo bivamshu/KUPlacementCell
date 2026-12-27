@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Heart, Inbox, UserRound } from 'lucide-react';
+import { FileText, Heart, Inbox, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 import { EmptyState } from '../../components/ui-app/EmptyState';
 import { ErrorBanner } from '../../components/ui-app/ErrorBanner';
@@ -7,9 +7,12 @@ import { LoadingSpinner } from '../../components/ui-app/LoadingSpinner';
 import {
   ApiError,
   matchesApi,
+  studentsApi,
   swipesApi,
   type InboundSwipeDto,
 } from '../../lib/api';
+import { ReportButton } from '../../components/ui-app/ReportButton';
+import { openSignedUrl } from '../../lib/openSignedUrl';
 import { messageFromError } from '../../lib/api/errorMessages';
 
 function matchKey(jobId: string, studentId: string) {
@@ -99,7 +102,7 @@ export function CompanyInterestPage() {
         <div>
           <h1 className="text-2xl font-bold text-[#111827]">Interest</h1>
           <p className="mt-0.5 text-sm text-[#6B7280]">
-            Students who liked your jobs. Match to open a connection (chat comes in a later phase).
+            Students who liked your jobs. Match with one to start a conversation.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -178,6 +181,18 @@ export function CompanyInterestPage() {
                     {' · '}
                     {formatWhen(item.swipe.swiped_at)}
                   </p>
+                  <div className="mt-1.5 flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openSignedUrl(() => studentsApi.getResumeUrl(item.student.id)).catch((err) => setError(messageFromError(err)))
+                      }
+                      className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-[#2563EB] hover:underline"
+                    >
+                      <FileText size={12} /> Open resume
+                    </button>
+                    <ReportButton userId={item.student.id} name={item.student.full_name} />
+                  </div>
                 </div>
 
                 {isMatched ? (

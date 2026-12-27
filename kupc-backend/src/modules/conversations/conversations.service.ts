@@ -1,5 +1,14 @@
+import type { ConversationSummaryRecord } from '../../database/conversations.repository';
+import { conversationsRepository } from '../../database/conversations.repository';
+import { matchesRepository } from '../../database/matches.repository';
+import { messagesRepository } from '../../database/messages.repository';
+import { notificationsRepository } from '../../database/notifications.repository';
+import { logger } from '../../utils/logger';
 import { Role } from '../auth';
-import { conversationNotImplementedError } from './conversations.errors';
+import { matchNotFoundError } from '../matches/matches.errors';
+import { notifyNewMessage } from '../notifications/notifications.service';
+import { conversationNotFoundError, messageNotFoundError } from './conversations.errors';
+import { toConversationSummaryDto, toMessageDto } from './conversations.mapper';
 import type {
   ConversationDto,
   CreateMessageServiceInput,
@@ -13,42 +22,96 @@ export type ConversationViewer = {
   role: Role;
 };
 
-/**
- * Phase 8 B1 — contracts only. B2 ensure/list; B3 messages.
- */
+const DEFAULT_PAGE_SIZE = 50;
+
+/** Outsiders get the same 404 as unknown ids, so conversation ids cannot be probed. */
+async function requireConversation(
+  viewer: ConversationViewer,
+  conversationId: string
+): Promise<ConversationSummaryRecord> {
+  const conversation = await conversationsRepository.findForUser(viewer.id, conversationId);
+
+  if (!conversation) {
+    throw conversationNotFoundError();
+  }
+
+  return conversation;
+}
+
 export const conversationsService = {
-  async listMine(_viewer: ConversationViewer): Promise<ConversationDto[]> {
-    throw conversationNotImplementedError();
+  async listMine(viewer: ConversationViewer): Promise<ConversationDto[]> {
+    return (await conversationsRepository.listForUser(viewer.id)).map(toConversationSummaryDto);
   },
 
   async ensure(
-    _viewer: ConversationViewer,
-    _input: EnsureConversationServiceInput
+    viewer: ConversationViewer,
+    input: EnsureConversationServiceInput
   ): Promise<ConversationDto> {
-    throw conversationNotImplementedError();
+    const match = await matchesRepository.findById(input.matchId);
+
+    if (!match || (match.student_id !== viewer.id && match.company_id !== viewer.id)) {
+      throw matchNotFoundError();
+    }
+
+    const conversation = await conversationsRepository.ensureForMatch(match.id);
+    return toConversationSummaryDto(await requireConversation(viewer, conversation.id));
   },
 
-  async getById(_viewer: ConversationViewer, _conversationId: string): Promise<ConversationDto> {
-    throw conversationNotImplementedError();
+  async getById(viewer: ConversationViewer, conversationId: string): Promise<ConversationDto> {
+    return toConversationSummaryDto(await requireConversation(viewer, conversationId));
   },
 
   async listMessages(
-    _viewer: ConversationViewer,
-    _conversationId: string,
-    _query?: { limit?: number; before?: string }
+    viewer: ConversationViewer,
+    conversationId: string,
+    query?: { limit?: number; before?: string }
   ): Promise<MessageDto[]> {
-    throw conversationNotImplementedError();
+    await requireConversation(viewer, conversationId);
+
+    const before = query?.before ? await messagesRepository.findById(query.before) : undefined;
+    if (query?.before && before?.conversation_id !== conversationId) {
+      throw messageNotFoundError();
+    }
+
+    const messages = await messagesRepository.listPage({
+      conversationId,
+      limit: query?.limit ?? DEFAULT_PAGE_SIZE,
+      before: before ?? undefined
+    });
+
+    return messages.map(toMessageDto);
   },
 
   async sendMessage(
-    _viewer: ConversationViewer,
-    _conversationId: string,
-    _input: CreateMessageServiceInput
+    viewer: ConversationViewer,
+    conversationId: string,
+    input: CreateMessageServiceInput
   ): Promise<MessageDto> {
-    throw conversationNotImplementedError();
+    const conversation = await requireConversation(viewer, conversationId);
+
+    const message = await messagesRepository.create({
+      conversationId,
+      senderId: viewer.id,
+      content: input.content
+    });
+
+    const sentByStudent = conversation.student_id === viewer.id;
+    await notifyNewMessage(sentByStudent ? conversation.company_id : conversation.student_id, {
+      conversation_id: conversationId,
+      sender_name: sentByStudent ? conversation.student_name : conversation.company_name
+    });
+
+    return toMessageDto(message);
   },
 
-  async markRead(_viewer: ConversationViewer, _conversationId: string): Promise<MarkReadResult> {
-    throw conversationNotImplementedError();
+  async markRead(viewer: ConversationViewer, conversationId: string): Promise<MarkReadResult> {
+    await requireConversation(viewer, conversationId);
+    const updated = await messagesRepository.markConversationRead(conversationId, viewer.id);
+
+    await notificationsRepository
+      .markConversationRead(viewer.id, conversationId)
+      .catch((error) => logger.error('Failed to clear message notification', error));
+
+    return { updated };
   }
 };

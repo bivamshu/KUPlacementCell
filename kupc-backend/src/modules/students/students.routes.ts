@@ -6,6 +6,7 @@ import {
   profileImageRateLimiter,
   profileImageUploadMiddleware
 } from '../../middleware/profileImageUpload';
+import { requireVerifiedCompany } from '../../middleware/requireVerifiedCompany';
 import { validate } from '../../middleware/validate';
 import { Role } from '../auth';
 import { studentsController } from './students.controller';
@@ -39,6 +40,14 @@ router.post(
   profileImageRateLimiter,
   handleAvatarUpload,
   studentsController.uploadAvatar
+);
+
+router.get(
+  '/:id/resume',
+  authorize(Role.COMPANY),
+  requireVerifiedCompany,
+  validate(studentIdParamsSchema),
+  studentsController.getResumeUrl
 );
 
 // Register /:id after /me so "me" is never treated as an id.

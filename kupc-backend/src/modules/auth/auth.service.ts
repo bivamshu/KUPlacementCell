@@ -1,5 +1,6 @@
 import { env } from '../../config/env';
-import { supabaseAdmin, supabaseAnon } from '../../config/supabase';
+import { signInWithPassword } from '../../config/passwordSignIn';
+import { supabaseAdmin } from '../../config/supabase';
 import { companiesRepository } from '../../database/companies.repository';
 import { companyRequestsRepository } from '../../database/companyRequests.repository';
 import { refreshTokensRepository } from '../../database/refreshTokens.repository';
@@ -10,6 +11,7 @@ import { authUserCache } from '../../middleware/authUserCache';
 import { addSeconds, generateNumericOtp, generateSecureToken, hashToken, parseDurationToSeconds } from '../../utils/auth';
 import { AppError, UnauthorizedError } from '../../utils/AppError';
 import { sendStudentOtpEmail } from '../../utils/email';
+import { trackActivity } from '../notifications/notifications.service';
 import { signAccessToken } from '../../utils/jwt';
 import { verifyAdminTotp } from '../../utils/totp';
 import { AUTH_ERROR_CODES, Role } from './auth.constants';
@@ -85,6 +87,8 @@ async function issueTokenPair(
     expiresAt: refreshExpiresAt
   });
 
+  trackActivity(user.id, 'login');
+
   const accessToken = signAccessToken({
     sub: user.id,
     role: user.role,
@@ -138,10 +142,7 @@ async function loginWithPassword(
   allowedRoles: Role[]
 ): Promise<Awaited<ReturnType<typeof issueTokenPair>>> {
   const email = normalizeEmail(input.email);
-  let { data: authData, error } = await supabaseAnon.auth.signInWithPassword({
-    email,
-    password: input.password
-  });
+  let { data: authData, error } = await signInWithPassword({ email, password: input.password }, context.ipAddress);
 
   // Self-heal accounts verified in our DB (or companies) but still unconfirmed in Supabase Auth.
   // OTP / company signup used to skip Auth email_confirm, so signInWithPassword looked like a bad password.
@@ -158,10 +159,10 @@ async function loginWithPassword(
       });
 
       if (!confirmError) {
-        ({ data: authData, error } = await supabaseAnon.auth.signInWithPassword({
-          email,
-          password: input.password
-        }));
+        ({ data: authData, error } = await signInWithPassword(
+          { email, password: input.password },
+          context.ipAddress
+        ));
       }
     }
   }
@@ -314,6 +315,10 @@ export const authService = {
 
     if (!user || user.role !== Role.STUDENT) {
       throw new AppError('Invalid OTP', 400, AUTH_ERROR_CODES.INVALID_OTP);
+    }
+
+    if (user.status !== 'active') {
+      throw new AppError('Account is suspended', 403, AUTH_ERROR_CODES.ACCOUNT_SUSPENDED);
     }
 
     // Confirm in Supabase Auth so later signInWithPassword works (OTP only marked public.users before).
@@ -486,6 +491,8 @@ export const authService = {
       tokenHash: hashToken(newRefreshToken),
       expiresAt: refreshExpiresAt
     });
+
+    trackActivity(user.id, 'session_refresh');
 
     // 8. Sign an accelerated short-lived access JWT
     const accessToken = signAccessToken({

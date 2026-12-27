@@ -1,5 +1,5 @@
-import swaggerJsdoc from 'swagger-jsdoc';
 import { config } from './config';
+import { launchPaths, launchSchemas } from './swagger.launch';
 
 const swaggerDefinition = {
   openapi: '3.0.3',
@@ -7,7 +7,7 @@ const swaggerDefinition = {
     title: 'KUPC API',
     version: config.api.version,
     description:
-      'OpenAPI documentation for KUPC backend — Phase 2 auth, Phase 4 resumes, Phase 5 profiles, Phase 6 jobs, Phase 7 swipes & matches.'
+      'OpenAPI documentation for KUPC backend — Phase 2 auth, Phase 4 resumes, Phase 5 profiles, Phase 6 jobs, Phase 7 swipes & matches, Phase 8 chat, notifications, reports, dashboards and admin.'
   },
   servers: [
     {
@@ -1385,7 +1385,6 @@ const swaggerDefinition = {
       get: {
         tags: ['Swipes'],
         summary: 'List my swipes (student; optional history)',
-        description: 'Optional debug/history endpoint. May return 501 until product needs it.',
         security: [{ bearerAuth: [] }],
         responses: {
           '200': {
@@ -1408,8 +1407,7 @@ const swaggerDefinition = {
                 }
               }
             }
-          },
-          '501': { description: 'NOT_IMPLEMENTED' }
+          }
         }
       }
     },
@@ -1546,7 +1544,22 @@ const swaggerDefinition = {
   }
 };
 
-export const swaggerSpec = swaggerJsdoc({
-  definition: swaggerDefinition,
-  apis: []
-});
+/** Both files may define methods on the same path (e.g. GET and DELETE /auth/me). */
+function mergePaths(...sources: Record<string, object>[]): Record<string, object> {
+  const merged: Record<string, object> = {};
+  for (const source of sources) {
+    for (const [path, methods] of Object.entries(source)) {
+      merged[path] = { ...merged[path], ...methods };
+    }
+  }
+  return merged;
+}
+
+export const swaggerSpec = {
+  ...swaggerDefinition,
+  components: {
+    ...swaggerDefinition.components,
+    schemas: { ...swaggerDefinition.components.schemas, ...launchSchemas }
+  },
+  paths: mergePaths(swaggerDefinition.paths, launchPaths)
+};

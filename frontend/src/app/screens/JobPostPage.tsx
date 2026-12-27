@@ -221,8 +221,9 @@ export function JobPostPage() {
 
       <form onSubmit={onSave} className="space-y-5 rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-[#374151]">Job title</label>
+          <label htmlFor="job-job-title" className="mb-1.5 block text-sm font-medium text-[#374151]">Job title</label>
           <input
+              id="job-job-title"
             required
             minLength={2}
             maxLength={120}
@@ -234,8 +235,9 @@ export function JobPostPage() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-[#374151]">Location</label>
+          <label htmlFor="job-location" className="mb-1.5 block text-sm font-medium text-[#374151]">Location</label>
           <input
+              id="job-location"
             value={form.location}
             onChange={(e) => setField('location', e.target.value)}
             placeholder="e.g. Dhulikhel, Nepal"
@@ -245,8 +247,9 @@ export function JobPostPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#374151]">Job type</label>
+            <label htmlFor="job-job-type" className="mb-1.5 block text-sm font-medium text-[#374151]">Job type</label>
             <select
+              id="job-job-type"
               value={form.job_type}
               onChange={(e) => setField('job_type', e.target.value as JobType | '')}
               className={fieldClass}
@@ -259,8 +262,9 @@ export function JobPostPage() {
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#374151]">Min CGPA (optional)</label>
+            <label htmlFor="job-min-cgpa-optional" className="mb-1.5 block text-sm font-medium text-[#374151]">Min CGPA (optional)</label>
             <input
+              id="job-min-cgpa-optional"
               type="number"
               min={0}
               max={4}
@@ -274,8 +278,9 @@ export function JobPostPage() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-[#374151]">Description</label>
+          <label htmlFor="job-description" className="mb-1.5 block text-sm font-medium text-[#374151]">Description</label>
           <textarea
+              id="job-description"
             required
             minLength={20}
             maxLength={10000}

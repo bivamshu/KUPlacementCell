@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Building2, ExternalLink } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { EmptyState } from '../../components/ui-app/EmptyState';
+import { ReportButton } from '../../components/ui-app/ReportButton';
 import { ErrorBanner } from '../../components/ui-app/ErrorBanner';
 import { LoadingSpinner } from '../../components/ui-app/LoadingSpinner';
 import { companiesApi, type CompanyPublicCard } from '../../lib/api';
@@ -119,13 +120,14 @@ export function CompanyPublicPage() {
           </p>
         )}
 
-        <div className="mt-6 border-t border-[#E5E7EB] pt-4">
+        <div className="mt-6 flex items-center justify-between border-t border-[#E5E7EB] pt-4">
           <Link
             to="/app/discover"
             className="text-sm font-medium text-[#2563EB] hover:underline"
           >
             Browse open roles on Discover
           </Link>
+          <ReportButton userId={company.id} name={company.company_name} />
         </div>
       </div>
     </div>

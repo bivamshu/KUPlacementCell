@@ -1,5 +1,5 @@
 /**
- * Shared DTO types matching kupc-backend Phase 2–6 API contracts.
+ * Shared DTO types matching kupc-backend API contracts.
  * Wire format is snake_case for HTTP bodies/responses (auth + profiles + resumes + jobs).
  */
 
@@ -134,6 +134,8 @@ export type CompanyProfile = {
   description: string | null;
   logo_url: string | null;
   verification_status: CompanyVerificationStatus;
+  /** Why an admin rejected the company. */
+  verification_note: string | null;
   verified_at: string | null;
   created_at: string;
   updated_at: string;
@@ -216,7 +218,7 @@ export type ResumeAnalysis = {
   result?: AnalysisResult | null;
 };
 
-// ── Phase 6 — Jobs ─────────────────────────────────────────────────────
+// ── Jobs ─────────────────────────────────────────────────────
 
 export type JobType = 'internship' | 'full_time' | 'part_time';
 export type JobStatus = 'open' | 'closed' | 'draft';
@@ -278,7 +280,7 @@ export type SavedToggleResult = {
   saved: boolean;
 };
 
-// ── Phase 7 — Swipes & Matches ─────────────────────────────────────────
+// ── Swipes & Matches ─────────────────────────────────────────
 
 export type SwipeDirection = 'left' | 'right';
 
@@ -344,4 +346,144 @@ export type MatchDto = {
 export type CreateMatchBody = {
   job_id: string;
   student_id: string;
+};
+
+export type VerificationDocument = {
+  id: string;
+  document_type: DocumentType;
+  file_name: string | null;
+  status: CompanyVerificationStatus;
+  created_at: string;
+  reviewed_at: string | null;
+};
+
+export type DocumentType = 'registration_certificate' | 'pan_vat_certificate' | 'other';
+
+// ── Chat ───────────────────────────────────────────────────────────────
+
+export type MessageDto = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  sent_at: string;
+  read_at: string | null;
+};
+
+export type ConversationDto = {
+  id: string;
+  match_id: string;
+  created_at: string;
+  job: { id: string; title: string; status: string };
+  student: { id: string; full_name: string; avatar_url: string | null };
+  company: { id: string; company_name: string; logo_url: string | null };
+  last_message: MessageDto | null;
+  unread_count: number;
+};
+
+// ── Notifications ──────────────────────────────────────────────────────
+
+type NotificationBase = { id: string; read_at: string | null; created_at: string };
+
+export type NotificationDto = NotificationBase &
+  (
+    | { type: 'match'; payload: { match_id: string; job_title: string; company_name: string } }
+    | { type: 'message'; payload: { conversation_id: string; sender_name: string } }
+    | { type: 'verification'; payload: { status: 'approved' | 'rejected'; note: string | null } }
+  );
+
+// ── Dashboards ─────────────────────────────────────────────────────────
+
+export type StudentDashboardDto = {
+  resume_score: number | null;
+  match_count: number;
+  liked_count: number;
+  saved_count: number;
+  unread_messages: number;
+};
+
+export type CompanyDashboardDto = {
+  open_jobs: number;
+  draft_jobs: number;
+  interested_students: number;
+  match_count: number;
+  unread_messages: number;
+  jobs: { id: string; title: string; status: JobStatus; created_at: string; interested: number; matched: number }[];
+};
+
+// ── Admin ──────────────────────────────────────────────────────────────
+
+export type Page<T> = { items: T[]; total: number };
+
+export type AdminOverviewDto = {
+  students: number;
+  companies: number;
+  pending_companies: number;
+  suspended_users: number;
+  open_jobs: number;
+  likes: number;
+  matches: number;
+  messages: number;
+  open_reports: number;
+  top_skills: { name: string; count: number }[];
+};
+
+export type DailyActivityDto = {
+  day: string;
+  signups: number;
+  active_users: number;
+  likes: number;
+  matches: number;
+  messages: number;
+};
+
+export type AdminCompanyDto = {
+  id: string;
+  company_name: string;
+  email: string | null;
+  website: string | null;
+  industry: string | null;
+  description: string | null;
+  logo_url: string | null;
+  verification_status: CompanyVerificationStatus;
+  verification_note: string | null;
+  verified_at: string | null;
+  suspended: boolean;
+  created_at: string;
+  documents: VerificationDocument[];
+};
+
+export type UserStatus = 'active' | 'suspended';
+
+export type AdminUserDto = {
+  id: string;
+  email: string;
+  role: Role;
+  status: UserStatus;
+  email_verified: boolean;
+  created_at: string;
+  name: string | null;
+};
+
+export type ReportStatus = 'open' | 'reviewed' | 'dismissed';
+
+type ReportParty = { id: string; email: string; role: Role; status: UserStatus };
+
+export type AdminReportDto = {
+  id: string;
+  reason: string;
+  status: ReportStatus;
+  created_at: string;
+  reviewed_at: string | null;
+  reporter: ReportParty | null;
+  target: ReportParty | null;
+};
+
+export type AuditLogDto = {
+  id: string;
+  action: string;
+  target_id: string | null;
+  details: Record<string, unknown> | null;
+  admin_email: string | null;
+  created_at: string;
 };

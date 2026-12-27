@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '../config/supabase';
-import { Role } from '../modules/auth';
+import { Role } from '../modules/auth/auth.constants';
 
 export type UserRecord = {
   id: string;
@@ -74,7 +74,7 @@ export const usersRepository = {
   async updateEmailVerified(id: string, emailVerified: boolean): Promise<UserRecord> {
     const { data, error } = await supabaseAdmin
       .from('users')
-      .update({ email_verified: emailVerified, status: 'active' })
+      .update({ email_verified: emailVerified })
       .eq('id', id)
       .select()
       .single();

@@ -1,6 +1,6 @@
 import { RequestHandler } from 'express';
 import { companiesRepository } from '../database/companies.repository';
-import { AUTH_ERROR_CODES, Role } from '../modules/auth';
+import { AUTH_ERROR_CODES, Role } from '../modules/auth/auth.constants';
 import { ForbiddenError } from '../utils/AppError';
 
 export const requireVerifiedCompany: RequestHandler = async (req, res, next) => {

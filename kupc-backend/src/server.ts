@@ -1,19 +1,38 @@
 import app from './app';
 import { config } from './config/config';
 import { verifySupabaseConnection } from './config/supabase';
+import { closeRateLimiterRedis } from './middleware/rateLimiter';
+import { closeResumeAnalysisQueue } from './queues/resumeAnalysis.queue';
+import { logger } from './utils/logger';
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function bootstrap(): Promise<void> {
-  try {
-    await verifySupabaseConnection();
-    console.log('Supabase connection verified');
+  await verifySupabaseConnection();
+  logger.info('Supabase connection verified');
 
-    app.listen(config.port, () => {
-      console.log(`KUPC Server is running in ${config.env} mode on http://localhost:${config.port}`);
+  const server = app.listen(config.port, () => {
+    logger.info('KUPC API listening', { port: config.port, env: config.env });
+  });
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info('Shutting down', { signal });
+    setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
+
+    // Finish in-flight requests, then release Redis.
+    server.close(() => {
+      void Promise.allSettled([closeResumeAnalysisQueue(), closeRateLimiterRedis()]).then(() => process.exit(0));
     });
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : 'Failed to start KUPC server');
-    process.exit(1);
-  }
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-void bootstrap();
+bootstrap().catch((error) => {
+  logger.error('Failed to start KUPC server', error);
+  process.exit(1);
+});

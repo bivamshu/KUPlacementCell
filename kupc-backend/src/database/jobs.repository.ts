@@ -42,8 +42,8 @@ export type ListOpenFilteredInput = {
   location?: string;
   /** When set, return jobs the viewer can meet: min_cgpa IS NULL OR min_cgpa <= value. */
   minCgpa?: number;
-  /** Job IDs to omit (e.g. already swiped by the student). */
-  excludeJobIds?: string[];
+  /** Omit jobs this student already swiped on. */
+  excludeSwipedBy?: string;
   limit: number;
   offset: number;
 };
@@ -129,53 +129,25 @@ export const jobsRepository = {
   },
 
   /**
-   * Open jobs for Discover — filters stay in the repository (Phase 3 boundary).
-   * `minCgpa`: jobs with no requirement or requirement ≤ viewer threshold.
+   * Open jobs for Discover. Filtering runs in SQL (list_open_jobs) so approval,
+   * suspension and swipe history are applied before pagination.
    */
   async listOpenFiltered(input: ListOpenFilteredInput): Promise<JobRecord[]> {
-    const limit = Number.isFinite(input.limit) && input.limit > 0 ? input.limit : 20;
-    const offset = Number.isFinite(input.offset) && input.offset >= 0 ? input.offset : 0;
-
-    let query = supabaseAdmin.from('jobs').select('*').eq('status', 'open').order('created_at', {
-      ascending: false
+    const { data, error } = await supabaseAdmin.rpc('list_open_jobs', {
+      p_student_id: input.excludeSwipedBy ?? null,
+      p_q: input.q ?? null,
+      p_job_type: input.jobType ?? null,
+      p_location: input.location ?? null,
+      p_min_cgpa: input.minCgpa !== undefined && Number.isFinite(input.minCgpa) ? input.minCgpa : null,
+      p_limit: Number.isFinite(input.limit) && input.limit > 0 ? input.limit : 20,
+      p_offset: Number.isFinite(input.offset) && input.offset >= 0 ? input.offset : 0
     });
-
-    if (input.jobType) {
-      query = query.eq('job_type', input.jobType);
-    }
-
-    if (input.location) {
-      query = query.ilike('location', `%${input.location}%`);
-    }
-
-    if (input.q) {
-      const escaped = input.q.replace(/"/g, '');
-      const pattern = `%${escaped}%`;
-      query = query.or(`title.ilike."${pattern}",description.ilike."${pattern}"`);
-    }
-
-    if (input.minCgpa !== undefined && Number.isFinite(input.minCgpa)) {
-      query = query.or(`min_cgpa.is.null,min_cgpa.lte.${input.minCgpa}`);
-    }
-
-    if (input.excludeJobIds && input.excludeJobIds.length > 0) {
-      const unique = [...new Set(input.excludeJobIds.filter(Boolean))];
-      if (unique.length > 0) {
-        query = query.not('id', 'in', `(${unique.join(',')})`);
-      }
-    }
-
-    const from = offset;
-    const to = offset + limit - 1;
-    query = query.range(from, to);
-
-    const { data, error } = await query;
 
     if (error) {
       throw error;
     }
 
-    return data ?? [];
+    return (data ?? []) as JobRecord[];
   },
 
   async update(id: string, input: UpdateJobInput): Promise<JobRecord> {

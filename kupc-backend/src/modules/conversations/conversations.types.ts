@@ -1,4 +1,4 @@
-/** Wire DTO — snake_case. Nested cards filled in B2+. */
+/** Wire DTO — snake_case. */
 export type ConversationDto = {
   id: string;
   match_id: string;

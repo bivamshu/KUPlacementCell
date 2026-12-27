@@ -20,7 +20,3 @@ export function invalidJobTransitionError(message = 'Invalid job status transiti
 export function savedJobNotFoundError(message = 'Saved job not found'): AppError {
   return new AppError(message, 404, JOB_ERROR_CODES.SAVED_JOB_NOT_FOUND);
 }
-
-export function jobNotImplementedError(message = 'Jobs handler not implemented yet (Phase 6 B2+)'): AppError {
-  return new AppError(message, 501, JOB_ERROR_CODES.NOT_IMPLEMENTED);
-}

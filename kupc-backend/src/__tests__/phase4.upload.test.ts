@@ -36,7 +36,8 @@ jest.mock('../config/resumeStorage', () => ({
 jest.mock('../database/resumes.repository', () => ({
   resumesRepository: {
     create: jest.fn(),
-    createAnalysis: jest.fn()
+    createAnalysis: jest.fn(),
+    deleteById: jest.fn().mockResolvedValue(undefined)
   }
 }));
 
@@ -145,6 +146,21 @@ describe('Phase 4 Milestone 3 - resume upload pipeline', () => {
       .attach('file', pdfBuffer, { filename: 'resume.pdf', contentType: 'application/pdf' });
 
     expect(res.status).toBe(500);
+    expect(resumeStorage.deleteObject).toHaveBeenCalled();
+  });
+
+  it('removes the resume row when the analysis cannot be queued', async () => {
+    (resumesRepository.create as jest.Mock).mockResolvedValue({ id: 'resume-id', created_at: '2026-07-11' });
+    (resumesRepository.createAnalysis as jest.Mock).mockResolvedValue({ id: 'analysis-id', status: 'pending' });
+    (enqueueResumeAnalysis as jest.Mock).mockRejectedValueOnce(new Error('redis down'));
+
+    const res = await request(app)
+      .post('/api/v1/resumes')
+      .set('x-test-role', Role.STUDENT)
+      .attach('file', pdfBuffer, { filename: 'resume.pdf', contentType: 'application/pdf' });
+
+    expect(res.status).toBe(500);
+    expect(resumesRepository.deleteById).toHaveBeenCalled();
     expect(resumeStorage.deleteObject).toHaveBeenCalled();
   });
 

@@ -1,5 +1,5 @@
 import { RequestHandler } from 'express';
-import { AUTH_ERROR_CODES, Role } from '../modules/auth';
+import { AUTH_ERROR_CODES, Role } from '../modules/auth/auth.constants';
 import { ForbiddenError, UnauthorizedError } from '../utils/AppError';
 
 export const authorize = (...allowedRoles: Role[]): RequestHandler => {

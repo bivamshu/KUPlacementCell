@@ -1,8 +1,8 @@
 {
   "name": "kupc-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "KUPC API and resume analysis worker",
+  "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "test": "jest",
@@ -17,15 +17,23 @@
     "test:phase6": "jest --runInBand --forceExit src/__tests__/phase6",
     "test:phase7": "jest --runInBand --forceExit src/__tests__/phase7",
     "test:phase8": "jest --runInBand --forceExit src/__tests__/phase8",
-    "worker:resumes": "ts-node-dev --respawn --transpile-only src/workers/resumeAnalysis.worker.ts"
+    "worker:resumes": "ts-node-dev --respawn --transpile-only src/workers/resumeAnalysis.worker.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "start:worker": "node dist/workers/resumeAnalysis.worker.js",
+    "admin:create": "node scripts/create-admin.mjs",
+    "stack:local": "node scripts/local-stack.mjs",
+    "test:e2e": "node --test e2e/api.e2e.mjs",
+    "test:db": "jest phase3.matrix"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@sentry/node": "^11.29.0",
     "@supabase/supabase-js": "^2.110.0",
-    "bullmq": "^5.80.6",
+    "bullmq": "^6.9.1",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -35,11 +43,11 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.11.0",
     "multer": "^2.2.0",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^11.1.0",
     "openai": "^6.48.0",
     "pdf-parse": "^2.4.5",
+    "rate-limit-redis": "^6.0.2",
     "speakeasy": "^2.0.0",
-    "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.4.3"
   },
@@ -52,12 +60,12 @@
     "@types/morgan": "^1.9.10",
     "@types/multer": "^2.2.0",
     "@types/node": "^26.1.0",
-    "@types/nodemailer": "^8.0.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.20.0",
     "@types/speakeasy": "^2.0.10",
     "@types/supertest": "^6.0.3",
-    "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
+    "embedded-postgres": "^19.0.0-beta.20",
     "jest": "^30.0.5",
     "pg": "^8.22.0",
     "supertest": "^7.1.4",
@@ -65,5 +73,9 @@
     "ts-node-dev": "^2.0.0",
     "tsx": "^4.23.0",
     "typescript": "^6.0.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
   }
 }

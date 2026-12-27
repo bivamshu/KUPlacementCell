@@ -26,40 +26,50 @@ function buildUrl(path: string): string {
   return `${getBaseUrl()}${normalized}`;
 }
 
+/** fetch() that reports an unreachable server as an ApiError, not a bare TypeError. */
+async function send(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(buildUrl(path), init);
+  } catch (error) {
+    throw new ApiError('Could not reach the server', 0, 'NETWORK_ERROR', error);
+  }
+}
+
+/** Tabs share one refresh token, and reusing a spent one revokes the whole session. */
+async function withRefreshLock(task: () => Promise<boolean>): Promise<boolean> {
+  return navigator.locks ? navigator.locks.request('kupc-refresh', task) : task();
+}
+
 let refreshPromise: Promise<boolean> | null = null;
 
-async function tryRefreshTokens(): Promise<boolean> {
-  if (refreshPromise) {
-    return refreshPromise;
-  }
+/**
+ * True when a newer access token is in place, false when the session is over.
+ * Throws when the server could not answer, so an outage never signs anyone out.
+ */
+function refreshTokens(rejectedAccessToken: string | null): Promise<boolean> {
+  refreshPromise ??= withRefreshLock(async () => {
+    const current = tokenStore.getAccessToken();
+    if (current && current !== rejectedAccessToken) return true; // another tab refreshed
 
-  refreshPromise = (async () => {
     const refreshToken = tokenStore.getRefreshToken();
-    if (!refreshToken) {
-      return false;
-    }
+    if (!refreshToken) return false;
 
-    try {
-      const res = await fetch(buildUrl('/auth/refresh'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      });
+    const res = await send('/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
 
-      const envelope = (await res.json()) as ApiEnvelope<AuthTokens>;
+    if (res.status === 401 || res.status === 403) return false;
+    if (!res.ok) throw new ApiError('Could not refresh the session', res.status, 'NETWORK_ERROR');
 
-      if (!res.ok || !envelope.success || !envelope.data) {
-        return false;
-      }
-
-      tokenStore.setTokens(envelope.data.access_token, envelope.data.refresh_token);
-      return true;
-    } catch {
-      return false;
-    } finally {
-      refreshPromise = null;
-    }
-  })();
+    const { data } = (await res.json()) as ApiEnvelope<AuthTokens>;
+    if (!data) return false;
+    tokenStore.setTokens(data.access_token, data.refresh_token);
+    return true;
+  }).finally(() => {
+    refreshPromise = null;
+  });
 
   return refreshPromise;
 }
@@ -79,14 +89,12 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     headers.set('Content-Type', 'application/json');
   }
 
-  if (!skipAuth) {
-    const accessToken = tokenStore.getAccessToken();
-    if (accessToken) {
-      headers.set('Authorization', `Bearer ${accessToken}`);
-    }
+  const accessToken = skipAuth ? null : tokenStore.getAccessToken();
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
-  const res = await fetch(buildUrl(path), {
+  const res = await send(path, {
     ...rest,
     headers,
     body:
@@ -104,9 +112,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     envelope = (await res.json()) as ApiEnvelope<T>;
   }
 
-  if (res.status === 401 && !skipAuth && !_retried) {
-    const refreshed = await tryRefreshTokens();
-    if (refreshed) {
+  if (res.status === 401 && !skipAuth) {
+    if (!_retried && (await refreshTokens(accessToken))) {
       return apiRequest<T>(path, { ...options, _retried: true });
     }
     tokenStore.clear();
@@ -127,7 +134,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 /** Absolute origin health check (not under /api/v1). Useful for CORS smoke tests. */
 export async function pingApiOrigin(): Promise<{ ok: boolean; status: number }> {
   const apiUrl = getBaseUrl();
-  const origin = new URL(apiUrl).origin;
+  const origin = new URL(apiUrl, window.location.origin).origin;
   const res = await fetch(`${origin}/health`, { method: 'GET' });
   return { ok: res.ok, status: res.status };
 }

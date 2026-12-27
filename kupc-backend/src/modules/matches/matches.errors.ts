@@ -16,9 +16,3 @@ export function matchConflictError(message = 'Match already exists'): AppError {
 export function invalidMatchPayloadError(message = 'Invalid match payload'): AppError {
   return new AppError(message, 400, MATCH_ERROR_CODES.INVALID_MATCH_PAYLOAD);
 }
-
-export function matchNotImplementedError(
-  message = 'Matches handler not implemented yet (Phase 7 B4/B5)'
-): AppError {
-  return new AppError(message, 501, MATCH_ERROR_CODES.NOT_IMPLEMENTED);
-}

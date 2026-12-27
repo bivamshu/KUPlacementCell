@@ -11,11 +11,11 @@ import {
   swipeConflictError,
   swipeJobNotOpenError,
   swipeNotFoundError,
-  swipeNotImplementedError,
   swipeUndoExpiredError
 } from './swipes.errors';
 import { toInboundSwipeDto, toSwipeDto } from './swipes.mapper';
 import type { CreateSwipeServiceInput, InboundSwipeDto, SwipeDto } from './swipes.types';
+import { isCompanyVisible } from '../companies/companies.visibility';
 
 function isUniqueViolation(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -25,8 +25,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Phase 7 B2–B4 — create/undo swipe, company inbound interest.
- * GET /swipes/me still stubbed.
+ * Student swipes (create/undo/history) and the company's inbound interest.
  */
 export const swipesService = {
   async create(studentId: string, input: CreateSwipeServiceInput): Promise<SwipeDto> {
@@ -42,7 +41,7 @@ export const swipesService = {
 
     const company = await companiesRepository.findById(job.company_id);
 
-    if (!company || company.verification_status !== 'approved') {
+    if (!isCompanyVisible(company)) {
       throw swipeJobNotOpenError('Job is not available for swiping');
     }
 
@@ -97,8 +96,8 @@ export const swipesService = {
     return { deleted: true };
   },
 
-  async listMine(_studentId: string): Promise<SwipeDto[]> {
-    throw swipeNotImplementedError();
+  async listMine(studentId: string): Promise<SwipeDto[]> {
+    return (await swipesRepository.listByStudent(studentId)).map(toSwipeDto);
   },
 
   async listInbound(companyUserId: string): Promise<InboundSwipeDto[]> {

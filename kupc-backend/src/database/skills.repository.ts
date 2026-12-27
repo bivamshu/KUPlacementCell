@@ -48,6 +48,34 @@ export const skillsRepository = {
     return data;
   },
 
+  /** Replaces the student's skills, reusing existing skills regardless of letter case. */
+  async replaceForStudent(studentId: string, names: string[]): Promise<void> {
+    const wanted = new Map(
+      names.map((name) => name.trim()).filter((name) => name && name.length <= 60).map((name) => [name.toLowerCase(), name])
+    );
+    const known = new Map((await this.listAll()).map((skill) => [skill.name.toLowerCase(), skill.id]));
+
+    const skillIds: string[] = [];
+    for (const [key, name] of wanted) {
+      skillIds.push(known.get(key) ?? (await this.upsertByName(name)).id);
+    }
+
+    const { error: deleteError } = await supabaseAdmin.from('student_skills').delete().eq('student_id', studentId);
+    if (deleteError) {
+      throw deleteError;
+    }
+
+    if (skillIds.length === 0) return;
+
+    const { error } = await supabaseAdmin
+      .from('student_skills')
+      .insert(skillIds.map((skillId) => ({ student_id: studentId, skill_id: skillId })));
+
+    if (error) {
+      throw error;
+    }
+  },
+
   async listForStudent(studentId: string): Promise<StudentSkillRecord[]> {
     const { data, error } = await supabaseAdmin
       .from('student_skills')

@@ -117,37 +117,6 @@ describe('Phase 8 Milestone B1 - conversations module scaffold', () => {
     expect(res.body?.error?.code).toBe('VALIDATION_ERROR');
   });
 
-  it('POST /conversations/ensure valid body as STUDENT -> 501 NOT_IMPLEMENTED', async () => {
-    const res = await request(app)
-      .post('/api/v1/conversations/ensure')
-      .set('x-test-role', Role.STUDENT)
-      .send({ match_id: matchId });
-    expect(res.status).toBe(501);
-    expect(res.body?.error?.code).toBe(CONVERSATION_ERROR_CODES.NOT_IMPLEMENTED);
-  });
-
-  it('GET /conversations/me as STUDENT -> 501 NOT_IMPLEMENTED', async () => {
-    const res = await request(app).get('/api/v1/conversations/me').set('x-test-role', Role.STUDENT);
-    expect(res.status).toBe(501);
-    expect(res.body?.error?.code).toBe(CONVERSATION_ERROR_CODES.NOT_IMPLEMENTED);
-  });
-
-  it('GET /conversations/:id as COMPANY -> 501 NOT_IMPLEMENTED', async () => {
-    const res = await request(app)
-      .get(`/api/v1/conversations/${conversationId}`)
-      .set('x-test-role', Role.COMPANY);
-    expect(res.status).toBe(501);
-    expect(res.body?.error?.code).toBe(CONVERSATION_ERROR_CODES.NOT_IMPLEMENTED);
-  });
-
-  it('GET /conversations/:id/messages as STUDENT -> 501 NOT_IMPLEMENTED', async () => {
-    const res = await request(app)
-      .get(`/api/v1/conversations/${conversationId}/messages`)
-      .set('x-test-role', Role.STUDENT);
-    expect(res.status).toBe(501);
-    expect(res.body?.error?.code).toBe(CONVERSATION_ERROR_CODES.NOT_IMPLEMENTED);
-  });
-
   it('POST /conversations/:id/messages empty content -> 400 VALIDATION_ERROR', async () => {
     const res = await request(app)
       .post(`/api/v1/conversations/${conversationId}/messages`)
@@ -157,20 +126,4 @@ describe('Phase 8 Milestone B1 - conversations module scaffold', () => {
     expect(res.body?.error?.code).toBe('VALIDATION_ERROR');
   });
 
-  it('POST /conversations/:id/messages valid as COMPANY -> 501 NOT_IMPLEMENTED', async () => {
-    const res = await request(app)
-      .post(`/api/v1/conversations/${conversationId}/messages`)
-      .set('x-test-role', Role.COMPANY)
-      .send({ content: 'Hello from company' });
-    expect(res.status).toBe(501);
-    expect(res.body?.error?.code).toBe(CONVERSATION_ERROR_CODES.NOT_IMPLEMENTED);
-  });
-
-  it('POST /conversations/:id/read as STUDENT -> 501 NOT_IMPLEMENTED', async () => {
-    const res = await request(app)
-      .post(`/api/v1/conversations/${conversationId}/read`)
-      .set('x-test-role', Role.STUDENT);
-    expect(res.status).toBe(501);
-    expect(res.body?.error?.code).toBe(CONVERSATION_ERROR_CODES.NOT_IMPLEMENTED);
-  });
 });

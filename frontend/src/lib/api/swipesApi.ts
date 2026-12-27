@@ -11,7 +11,6 @@ export const swipesApi = {
     return apiRequest<SwipeDto>('/swipes', { method: 'POST', body });
   },
 
-  /** Optional history — backend may still return 501 NOT_IMPLEMENTED. */
   listMine() {
     return apiRequest<SwipeDto[]>('/swipes/me', { method: 'GET' });
   },

@@ -1,4 +1,4 @@
-import type { ConversationRecord } from '../../database/conversations.repository';
+import type { ConversationRecord, ConversationSummaryRecord } from '../../database/conversations.repository';
 import type { MessageRecord } from '../../database/messages.repository';
 import type {
   CreateMessageBody,
@@ -27,6 +27,17 @@ export function toMessageDto(message: MessageRecord): MessageDto {
     content: message.content,
     sent_at: message.sent_at,
     read_at: message.read_at
+  };
+}
+
+export function toConversationSummaryDto(row: ConversationSummaryRecord): ConversationDto {
+  return {
+    ...toConversationDto(row),
+    job: { id: row.job_id, title: row.job_title, status: row.job_status },
+    student: { id: row.student_id, full_name: row.student_name, avatar_url: row.student_avatar_url },
+    company: { id: row.company_id, company_name: row.company_name, logo_url: row.company_logo_url },
+    last_message: row.last_message ? toMessageDto(row.last_message) : null,
+    unread_count: Number(row.unread_count)
   };
 }
 

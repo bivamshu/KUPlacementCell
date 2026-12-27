@@ -33,6 +33,17 @@ export const companiesController = {
     }
   }) as RequestHandler,
 
+  listDocuments: (async (req, res) => {
+    const data = await companiesService.listDocuments(req.user!.id);
+    res.status(200).json(successResponse(data, 'Verification documents retrieved'));
+  }) as RequestHandler,
+
+  uploadDocument: (async (req, res) => {
+    const { document_type } = req.body as { document_type: string };
+    const data = await companiesService.uploadDocument(req.user!.id, document_type, req.file);
+    res.status(201).json(successResponse(data, 'Verification document submitted'));
+  }) as RequestHandler,
+
   getPublicById: (async (req, res, next) => {
     try {
       const data = await companiesService.getPublicById(req.params.id as string);
