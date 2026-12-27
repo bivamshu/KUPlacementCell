@@ -1,0 +1,45 @@
+# promtool test rules alerts.test.yml: feeds in made-up numbers and checks which alerts fire.
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+
+tests:
+  - name: a stopped worker alerts after a minute, not at once
+    interval: 15s
+    input_series:
+      - { series: 'up{job="worker"}', values: '1 1 0x20' }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="WorkerDown", alertstate="firing"}) or vector(0)
+        eval_time: 1m
+        exp_samples: [{ labels: '{}', value: 0 }]
+      - expr: count(ALERTS{alertname="WorkerDown", alertstate="firing"}) or vector(0)
+        eval_time: 2m
+        exp_samples: [{ labels: '{}', value: 1 }]
+
+  - name: a database outage says NotReady, not ApiDown
+    interval: 15s
+    input_series:
+      - { series: 'up{job="api"}', values: '1x20' }
+      - { series: 'probe_success{job="ready"}', values: '0x20' }
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing"})
+        eval_time: 4m
+        exp_samples: [{ labels: '{alertname="NotReady"}', value: 1 }]
+
+  - name: ten percent of requests failing alerts
+    interval: 15s
+    input_series:
+      - { series: 'kupc_http_request_duration_seconds_count{status="200"}', values: '0+90x60' }
+      - { series: 'kupc_http_request_duration_seconds_count{status="500"}', values: '0+10x60' }
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing"})
+        eval_time: 12m
+        exp_samples: [{ labels: '{alertname="HighErrorRate"}', value: 1 }]
+
+  - name: one failed request on a quiet night does not
+    interval: 15s
+    input_series:
+      - { series: 'kupc_http_request_duration_seconds_count{status="500"}', values: '0 0 0 1x57' }
+    promql_expr_test:
+      - expr: count(ALERTS) or vector(0)
+        eval_time: 6m
+        exp_samples: [{ labels: '{}', value: 0 }]

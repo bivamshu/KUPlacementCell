@@ -1,0 +1,5 @@
+# Only for rehearse.sh: lets the containers reach the stand-ins running on the host.
+services:
+  api: { extra_hosts: ['host.docker.internal:host-gateway'] }
+  worker: { extra_hosts: ['host.docker.internal:host-gateway'] }
+  alertmanager: { extra_hosts: ['host.docker.internal:host-gateway'] }

@@ -1,8 +1,10 @@
 import app from './app';
 import { config } from './config/config';
+import { env } from './config/env';
 import { verifySupabaseConnection } from './config/supabase';
 import { closeRateLimiterRedis } from './middleware/rateLimiter';
 import { closeResumeAnalysisQueue } from './queues/resumeAnalysis.queue';
+import { startMetricsServer } from './observability/metrics';
 import { logger } from './utils/logger';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -14,6 +16,8 @@ async function bootstrap(): Promise<void> {
   const server = app.listen(config.port, () => {
     logger.info('KUPC API listening', { port: config.port, env: config.env });
   });
+
+  if (env.METRICS_PORT) startMetricsServer(env.METRICS_PORT);
 
   let shuttingDown = false;
   const shutdown = (signal: string) => {

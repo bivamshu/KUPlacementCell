@@ -40,6 +40,16 @@ To work against a real Supabase project instead, copy each `.env.example` to `.e
 
 GitHub Actions runs all of them on every pull request.
 
+## Delivery and monitoring
+
+```
+push → tests → build images → rehearse → publish → deploy
+```
+
+The rehearsal starts the real images the way a server would. It then ships a release that is broken on purpose and checks that the site rolls back, and stops the worker and checks that an alert arrives. A push to `main` publishes the images only if all of that passes. The deploy step waits for a server to be configured.
+
+Prometheus, Alertmanager and Grafana watch response times, errors, the resume queue and the database. Alert rules have their own tests. See [monitoring/README.md](monitoring/README.md).
+
 ## More
 
 - [DEPLOYMENT.md](DEPLOYMENT.md): going live

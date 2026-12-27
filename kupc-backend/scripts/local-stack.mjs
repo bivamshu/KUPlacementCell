@@ -219,7 +219,7 @@ function startGateway(db) {
       return send(500, { message: String(error) });
     }
   });
-  return new Promise((resolve) => server.listen(PORTS.gateway, '127.0.0.1', () => resolve(server)));
+  return new Promise((resolve) => server.listen(PORTS.gateway, process.env.GATEWAY_HOST ?? '127.0.0.1', () => resolve(server)));
 }
 
 function startApi(env) {
@@ -267,6 +267,22 @@ export function apiEnv() {
     OTP_EMAIL_ENABLED: 'false',
     SMTP_HOST: ''
   };
+}
+
+/** Settings for running the production images against this stack. Placeholders, not real secrets. */
+function productionEnvFile() {
+  return Object.entries({
+    SUPABASE_URL: `http://host.docker.internal:${PORTS.gateway}`,
+    SUPABASE_ANON_KEY: apiKey('anon'),
+    SUPABASE_SERVICE_ROLE_KEY: apiKey('service_role'),
+    JWT_SECRET,
+    FRONTEND_URL: 'https://localhost',
+    ADMIN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
+    OTP_EMAIL_ENABLED: 'true',
+    SMTP_HOST: 'smtp.invalid',
+    SMTP_FROM: 'rehearsal@example.com',
+    OPENAI_API_KEY: 'not-a-real-key'
+  }).map(([key, value]) => `${key}=${value}\n`).join('');
 }
 
 const postgres = new EmbeddedPostgres({
@@ -350,6 +366,7 @@ try {
     await waitFor(`http://127.0.0.1:${PORTS.api}/ready`, 'API');
     console.log(`\nAPI      http://localhost:${PORTS.api}/api/v1`);
   }
+  if (process.env.STACK_ENV_FILE) fs.writeFileSync(process.env.STACK_ENV_FILE, productionEnvFile());
   console.log(`Database ${DATABASE_URL}`);
   console.log(`Admin    ${ADMIN.email} / ${ADMIN.password}`);
   console.log('KUPC local stack is ready. Press Ctrl+C to stop.');

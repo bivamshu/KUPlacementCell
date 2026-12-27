@@ -12,6 +12,7 @@ import { securityMiddleware } from './middleware/security';
 import { swaggerSpec } from './config/swagger';
 import apiV1Router from './routes';
 import { errorResponse, successResponse } from './utils/apiResponse';
+import { httpMetrics } from './observability/metrics';
 import { logger } from './utils/logger';
 
 const app = express();
@@ -20,6 +21,7 @@ const app = express();
 app.set('trust proxy', config.trustProxy);
 
 app.use(requestId);
+app.use(httpMetrics);
 
 // Set secure HTTP headers before handling requests
 app.use(securityMiddleware);

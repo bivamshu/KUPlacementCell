@@ -1,0 +1,63 @@
+# Each alert is something a person should act on. Tested in alerts.test.yml.
+groups:
+  - name: kupc
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The API is not running
+          action: 'docker compose ps, then docker compose logs --tail 100 api'
+
+      - alert: NotReady
+        expr: probe_success{job="ready"} == 0 and on() up{job="api"} == 1
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: The API is running but cannot reach the database
+          action: Check the Supabase status page before restarting anything
+
+      - alert: WorkerDown
+        expr: up{job="worker"} == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: Resumes are not being analysed
+          action: 'docker compose logs --tail 100 worker. Queued resumes are safe in Redis'
+
+      - alert: HighErrorRate
+        # At least 0.1 requests a second, so one error at 3 a.m. does not wake anyone.
+        expr: |
+          sum(rate(kupc_http_request_duration_seconds_count{status=~"5.."}[5m]))
+            / sum(rate(kupc_http_request_duration_seconds_count[5m])) > 0.05
+          and sum(rate(kupc_http_request_duration_seconds_count[5m])) > 0.1
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Over 5% of requests are failing ({{ $value | humanizePercentage }})'
+          action: Find the failing route in Grafana, then its requestId in the API logs
+
+      - alert: SlowResponses
+        expr: histogram_quantile(0.95, sum by (le) (rate(kupc_http_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'One request in 20 takes over {{ $value | humanizeDuration }}'
+          action: Compare routes in Grafana to see if one of them is slow or all are
+
+      - alert: ResumeQueueStuck
+        expr: kupc_resume_queue_jobs{state="waiting"} > 20
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $value }} resumes are waiting'
+          action: Check the worker logs and the OpenAI account
+
+      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Only {{ $value | humanizePercentage }} of the disk is free'
+          action: 'docker image prune removes old releases'

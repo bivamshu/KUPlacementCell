@@ -1,0 +1,21 @@
+route:
+  receiver: discord
+  # One message for related alerts instead of one each.
+  group_by: [severity]
+  group_wait: 10s
+  repeat_interval: 4h
+
+# If the whole API is down, the slow and failing requests are already explained.
+inhibit_rules:
+  - source_matchers: [alertname="ApiDown"]
+    target_matchers: [alertname=~"HighErrorRate|SlowResponses"]
+
+receivers:
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /run/secrets/alert-webhook-url
+        title: '{{ .Status | toUpper }}: {{ range .Alerts }}{{ .Labels.alertname }} {{ end }}'
+        message: |
+          {{ range .Alerts }}{{ .Annotations.summary }}
+          What to do: {{ .Annotations.action }}
+          {{ end }}

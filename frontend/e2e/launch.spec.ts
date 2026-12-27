@@ -139,6 +139,8 @@ test('from sign-up to a conversation', async ({ browser }) => {
     await studentPage!.getByRole('button', { name: 'Sign out' }).click();
     await studentPage!.goto('/login');
     await studentPage!.getByRole('link', { name: 'Forgot password?' }).click();
+    // The sign-in page also has an Email field: wait for the new page before typing.
+    await expect(studentPage!.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
     await studentPage!.getByLabel('Email').fill(student.email);
     await studentPage!.getByRole('button', { name: 'Send reset link' }).click();
     const link = (await mailText(student.email, /reset-password/)).match(/https?:\S+/)![0];
@@ -155,8 +157,15 @@ test('from sign-up to a conversation', async ({ browser }) => {
 
 test('works on a phone', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 375, height: 700 } })).newPage();
-  await signIn(page, company.email);
-  await expect(page.getByRole('heading', { name: company.name })).toBeVisible();
+  // Its own account, so a failure in the test above cannot break this one.
+  const phone = { name: `Phone ${run}`, email: `phone.${run}@example.com` };
+  await page.goto('/register/company');
+  await page.getByLabel('Company name').fill(phone.name);
+  await page.getByLabel('Email').fill(phone.email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: /create|register/i }).click();
+  await signIn(page, phone.email);
+  await expect(page.getByRole('heading', { name: phone.name })).toBeVisible();
   for (const path of ['dashboard', 'chat', 'matches', 'applicants', 'company-profile', 'settings', 'notifications', 'job-post']) {
     await page.goto(`/app/${path}`);
     await page.waitForLoadState('networkidle');

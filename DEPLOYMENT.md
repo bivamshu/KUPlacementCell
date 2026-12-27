@@ -63,10 +63,21 @@ SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… ADMIN_EMAIL=… ADMIN_PASSWORD=�
 - [ ] An uptime monitor watches `https://your-domain/ready`
 - [ ] The placement office has read `/privacy` and agrees with it
 
+## Automatic deployment
+
+Every push to `main` is tested, built, rehearsed (`deploy/rehearse.sh`) and published to GitHub's registry, tagged with its commit. The last job, `deploy`, is skipped until a server is configured. To turn it on:
+
+1. On the server, install Docker, create `~/kupc/kupc-backend/.env.production` and `~/kupc/.env` (with `SITE_ADDRESS`), and add a new SSH key for a user in the `docker` group. That user can control the whole server, so keep the key only in GitHub.
+2. In the repository settings, create an environment named `production`. Require your approval there if you want a last look: apply any database migration before approving.
+3. Add the variables `DEPLOY_HOST` and `DEPLOY_USER` to the **repository**, and the secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` (from `ssh-keyscan your-server`, checked against the server's real fingerprint) to the environment.
+
+`deploy/deploy.sh` waits for the new release to be healthy and for `/ready` to answer over HTTPS. If either fails, it starts the previous release again and the job goes red. There is a short gap while containers are replaced.
+
 ## Running it
 
 - **Logs:** `docker compose logs -f api worker`. One JSON object per line; `requestId` matches the `X-Request-Id` response header.
-- **Update:** back up, apply migrations, `git pull`, `docker compose up -d --build`.
-- **Roll back:** check out the previous commit and run the same command. Migrations are not reversed.
+- **Update by hand:** back up, apply migrations, `git pull`, `docker compose up -d --build`. With automatic deployment, see below.
+- **Roll back:** `deploy/deploy.sh <older commit>`. Migrations are not reversed, so make each one work with the previous release too.
+- **Monitoring:** see [monitoring/README.md](monitoring/README.md).
 - **More than one API server:** works as is, because rate limits and the user cache are in Redis.
 - **Leaked key:** replace it, restart. Changing `JWT_SECRET` does not sign people out; to do that, also delete the rows in `sessions`.

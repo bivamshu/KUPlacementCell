@@ -1,9 +1,12 @@
 import { Job, Worker } from 'bullmq';
+import type Redis from 'ioredis';
 import { createRedisConnection } from '../config/redis';
 import { env } from '../config/env';
 import { resumesRepository } from '../database/resumes.repository';
 import { isFinalFailure, studentFailureMessage } from '../modules/resumes/resumeAnalysis.failure';
 import { processResumeAnalysisJob } from '../modules/resumes/resumeAnalysis.processor';
+import { resumeJobDuration, resumeJobs, startMetricsServer, trackQueue } from '../observability/metrics';
+import { getResumeQueueCounts } from '../queues/resumeAnalysis.queue';
 import { RESUME_ANALYSIS_QUEUE_NAME } from '../queues/resumeAnalysis.constants';
 import type { ResumeAnalysisJobPayload } from '../queues/resumeAnalysis.types';
 import { logger } from '../utils/logger';
@@ -14,7 +17,12 @@ function log(message: string, extra?: Record<string, unknown>): void {
 
 async function handleJob(job: Job<ResumeAnalysisJobPayload>): Promise<void> {
   log('Job received', { jobId: job.id, ...job.data });
-  await processResumeAnalysisJob(job.data);
+  const stop = resumeJobDuration.startTimer();
+  try {
+    await processResumeAnalysisJob(job.data);
+  } finally {
+    stop();
+  }
   log('Job orchestration complete', { jobId: job.id, analysisId: job.data.analysisId });
 }
 
@@ -26,17 +34,18 @@ async function markAnalysisFailed(analysisId: string, message: string): Promise<
   }
 }
 
-async function startWorker(): Promise<Worker<ResumeAnalysisJobPayload>> {
+async function startWorker(connection: Redis): Promise<Worker<ResumeAnalysisJobPayload>> {
   if (!env.REDIS_URL) {
     throw new Error('REDIS_URL is required to run the resume analysis worker');
   }
 
   const worker = new Worker<ResumeAnalysisJobPayload>(RESUME_ANALYSIS_QUEUE_NAME, handleJob, {
-    connection: createRedisConnection(),
+    connection,
     concurrency: env.RESUME_ANALYSIS_QUEUE_CONCURRENCY
   });
 
   worker.on('completed', (job) => {
+    resumeJobs.inc({ result: 'completed' });
     log('Job completed', {
       jobId: job.id,
       analysisId: job.data.analysisId,
@@ -54,6 +63,7 @@ async function startWorker(): Promise<Worker<ResumeAnalysisJobPayload>> {
     logger.error('Resume analysis job failed', error, { jobId: job.id, attemptsMade: job.attemptsMade, isFinalAttempt });
 
     if (isFinalAttempt) {
+      resumeJobs.inc({ result: 'failed' });
       await markAnalysisFailed(job.data.analysisId, studentFailureMessage(error));
     }
   });
@@ -68,7 +78,13 @@ async function startWorker(): Promise<Worker<ResumeAnalysisJobPayload>> {
 }
 
 async function main(): Promise<void> {
-  const worker = await startWorker();
+  const connection = createRedisConnection();
+  const worker = await startWorker(connection);
+
+  if (env.METRICS_PORT) {
+    trackQueue(getResumeQueueCounts);
+    startMetricsServer(env.METRICS_PORT, async () => worker.isRunning() && (await connection.ping()) === 'PONG');
+  }
 
   const shutdown = async (signal: string) => {
     log(`Received ${signal}, shutting down`);

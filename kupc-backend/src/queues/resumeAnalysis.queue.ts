@@ -45,6 +45,10 @@ export async function enqueueResumeAnalysis(payload: ResumeAnalysisJobPayload): 
   });
 }
 
+export async function getResumeQueueCounts(): Promise<Record<string, number>> {
+  return getQueue().getJobCounts('waiting', 'active', 'delayed', 'failed');
+}
+
 export async function closeResumeAnalysisQueue(): Promise<void> {
   if (queue) {
     await queue.close();

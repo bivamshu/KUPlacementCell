@@ -74,6 +74,8 @@ const baseSchema = z.object({
   PASSWORD_RESET_EXPIRES_IN: z.string().min(1).default('1h'),
   COMPANY_DOCUMENT_MAX_BYTES: z.coerce.number().int().positive().default(10_485_760),
   COMPANY_DOCUMENT_STORAGE_BUCKET: z.string().min(1).default('company-documents'),
+  /** Private port for Prometheus metrics; off when unset. */
+  METRICS_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().optional()),
   SENTRY_DSN: optionalUrl,
   API_DOCS_ENABLED: booleanFlag,
   OPENAI_API_KEY: optionalNonEmpty,

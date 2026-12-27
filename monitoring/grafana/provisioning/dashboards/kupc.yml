@@ -1,0 +1,4 @@
+apiVersion: 1
+providers:
+  - name: KUPC
+    options: { path: /var/lib/grafana/dashboards }

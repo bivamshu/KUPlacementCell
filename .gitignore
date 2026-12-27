@@ -11,3 +11,9 @@ kupc-backend/.env.*
 frontend/test-results/
 frontend/playwright-report/
 .pnpm-store/
+
+# Server settings and secrets
+/.env
+monitoring/alert-webhook-url
+alerts.log
+dashboard.png
